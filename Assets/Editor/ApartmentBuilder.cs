@@ -9,18 +9,20 @@ using UnityEngine;
 //   SimLab > Build Apartment
 //
 // Layout in apartment coordinates (meters, x east, z north). The robot starts in the hallway, which is placed
-// at the world origin, facing north.
+// at the world origin, facing north. Kenney models face -Z (south) at yaw 0; Facing turns them.
+// Robot routes keep at least ~0.75 m clear (robot 0.31 m wide, Nav2 inscribed radius 0.22 m).
 //
-//   z=6 +-----------------------+-----------+
-//       | LIVING ROOM           | BEDROOM   |
-//       |  sofa   coffee table  |  bed      |
-//       |  bookcase        TV   |  wardrobe |
-//   z=3 +---[door]--------------+---[door]--+
-//       | KITCHEN          [door] HALLWAY   |
-//       |  fridge  stove  sink  |  entrance |
-//       |       table + chairs  |  bench    |
-//   z=0 +-----------------------+-----------+
-//      x=0                     x=5         x=8
+//   z=6 +--------------------------------+------------------+
+//       | bookcase  armchair  lamp  plant | wardrobe   bed  |
+//       |                                 |           (head |
+//       | TV  coffee     sofa             |           north)|
+//       |     table  (faces the TV)     [door]      lamp    |
+//   z=3 +-----------------------[door]---+--[door]---------+
+//       | fridge                          |         plant    |
+//       | stove     dining table        [door]  robot  bench|
+//       | sink        + 3 chairs          |  mat  coat rack  |
+//   z=0 +---------------------------------+----[front door]-+
+//      x=0                               x=5               x=8
 public static class ApartmentBuilder
 {
     const string ModelFolder = "Assets/ThirdParty/KenneyFurnitureKit/Models";
@@ -63,39 +65,52 @@ public static class ApartmentBuilder
         WallZ(walls, wallMat, x: 0f, z0: 0f, z1: 6f);
         WallZ(walls, wallMat, x: 8f, z0: 0f, z1: 6f);
         // Inner walls, each with its doorways (start of the opening along the wall).
-        WallX(walls, wallMat, z: 3f, x0: 0f, x1: 8f, doors: new[] { 1.5f, 5.8f });   // kitchen-living, hall-bedroom
+        WallX(walls, wallMat, z: 3f, x0: 0f, x1: 8f, doors: new[] { 3.5f, 5.8f });   // kitchen-living, hall-bedroom
         WallZ(walls, wallMat, x: 5f, z0: 0f, z1: 6f, doors: new[] { 1.0f, 4.0f });   // kitchen-hall, living-bedroom
 
         var furniture = Group(root, "Furniture");
-        // Kitchen: appliances along the south wall, table in the middle.
-        Place(furniture, "kitchenFridge", "Fridge", 0.55f, 0.35f, 0f);
-        Place(furniture, "kitchenCabinet", "Kitchen counter", 1.4f, 0.5f, 0f);
-        Place(furniture, "kitchenStove", "Stove", 2.3f, 0.5f, 0f);
-        Place(furniture, "kitchenSink", "Sink", 3.2f, 0.5f, 0f);
-        Place(furniture, "table", "Kitchen table", 2.6f, 2.0f, 0f);
-        Place(furniture, "chair", "Kitchen chair 1", 2.0f, 2.65f, 180f);
-        Place(furniture, "chair", "Kitchen chair 2", 3.2f, 2.65f, 180f);
-        // Living room.
-        Place(furniture, "loungeSofa", "Sofa", 2.6f, 5.5f, 180f);
-        Place(furniture, "tableCoffee", "Coffee table", 2.6f, 4.5f, 0f);
-        Place(furniture, "cabinetTelevision", "TV stand", 4.0f, 3.35f, 0f);
-        Place(furniture, "televisionModern", "TV", 4.0f, 3.35f, 0f, onTopOf: "TV stand");
-        Place(furniture, "bookcaseOpen", "Bookcase", 0.3f, 4.6f, 90f);
-        Place(furniture, "pottedPlant", "Plant", 4.6f, 5.6f, 0f);
-        // Bedroom.
-        Place(furniture, "bedSingle", "Bed", 7.4f, 5.0f, 180f);
-        Place(furniture, "bookcaseClosedDoors", "Wardrobe", 5.6f, 5.7f, 180f);
-        Place(furniture, "sideTable", "Nightstand", 6.6f, 5.7f, 0f);
-        // Hallway: the robot starts here.
-        Place(furniture, "rugDoormat", "Doormat", 6.5f, 0.3f, 0f, solid: false);
-        Place(furniture, "coatRackStanding", "Coat rack", 7.7f, 0.3f, 0f);
-        Place(furniture, "bench", "Hallway bench", 7.7f, 1.6f, 90f);
+
+        // Kitchen (x 0-5, z 0-3): appliance run on the west wall, dining table in the middle.
+        Place(furniture, "kitchenFridge", "Fridge", 0.35f, 0.53f, Facing.East);
+        Place(furniture, "kitchenStove", "Stove", 0.51f, 1.40f, Facing.East);
+        Place(furniture, "kitchenSink", "Sink", 0.51f, 2.27f, Facing.East);
+        Place(furniture, "table", "Dining table", 3.0f, 1.3f, Facing.South);
+        Place(furniture, "chair", "Dining chair 1", 2.55f, 0.62f, Facing.North);
+        Place(furniture, "chair", "Dining chair 2", 3.45f, 0.62f, Facing.North);
+        Place(furniture, "chair", "Dining chair 3", 2.55f, 1.97f, Facing.South);
+
+        // Living room (x 0-5, z 3-6): TV on the west wall, sofa facing it, coffee table between.
+        Place(furniture, "cabinetTelevision", "TV stand", 0.31f, 4.5f, Facing.East);
+        Place(furniture, "televisionModern", "TV", 0.31f, 4.5f, Facing.East, onTopOf: "TV stand");
+        Place(furniture, "tableCoffee", "Coffee table", 1.7f, 4.4f, Facing.West);
+        Place(furniture, "loungeSofa", "Sofa", 3.0f, 4.5f, Facing.West);
+        Place(furniture, "loungeChair", "Armchair", 1.7f, 5.52f, Facing.South);
+        Place(furniture, "bookcaseOpen", "Bookcase", 0.47f, 5.68f, Facing.South);
+        Place(furniture, "lampRoundFloor", "Floor lamp", 2.75f, 5.75f, Facing.South);
+        Place(furniture, "pottedPlant", "Living room plant", 4.6f, 5.6f, Facing.South);
+
+        // Bedroom (x 5-8, z 3-6): bed with its head on the north wall, wardrobe in the north-west corner.
+        Place(furniture, "bedSingle", "Bed", 7.35f, 4.82f, Facing.South);
+        Place(furniture, "cabinetBedDrawer", "Nightstand", 6.45f, 5.7f, Facing.South);
+        Place(furniture, "bookcaseClosedDoors", "Wardrobe", 5.47f, 5.68f, Facing.South);
+        Place(furniture, "lampRoundFloor", "Bedroom lamp", 7.75f, 3.3f, Facing.South);
+
+        // Hallway (x 5-8, z 0-3): front door in the south wall, the robot starts in the middle.
+        Place(furniture, "doorwayFront", "Front door", 6.5f, 0.0f, Facing.North);
+        Place(furniture, "rugDoormat", "Doormat", 6.5f, 0.35f, Facing.North, solid: false);
+        Place(furniture, "coatRackStanding", "Coat rack", 7.6f, 0.4f, Facing.South);
+        Place(furniture, "bench", "Hallway bench", 7.73f, 1.5f, Facing.West);
+        Place(furniture, "pottedPlant", "Hallway plant", 5.3f, 2.65f, Facing.South);
 
         // Top-down view of the whole apartment.
         var cam = Camera.main;
         if (cam != null)
-            cam.transform.SetPositionAndRotation(root.transform.TransformPoint(new Vector3(4f, 9f, 3f)),
+        {
+            cam.transform.SetPositionAndRotation(root.transform.TransformPoint(new Vector3(4f, 10f, 3f)),
                                                  Quaternion.Euler(90f, 0f, 0f));
+            cam.orthographic = true;
+            cam.orthographicSize = 3.4f;
+        }
 
         var scene = EditorSceneManager.GetActiveScene();
         EditorSceneManager.MarkSceneDirty(scene);
@@ -118,9 +133,12 @@ public static class ApartmentBuilder
 
     static readonly Dictionary<string, GameObject> placed = new Dictionary<string, GameObject>();
 
+    // Which way the front of a model points. Kenney models face -Z (south) at yaw 0.
+    enum Facing { South = 0, West = 90, North = 180, East = -90 }
+
     // Place a model so its footprint is centered on (x, z) in apartment coordinates, standing on the floor
     // (or on another placed object). Every mesh gets a MeshCollider so the lidar sees it.
-    static void Place(Transform parent, string model, string label, float x, float z, float yaw,
+    static void Place(Transform parent, string model, string label, float x, float z, Facing facing,
                       string onTopOf = null, bool solid = true)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ModelFolder}/{model}.fbx");
@@ -128,7 +146,7 @@ public static class ApartmentBuilder
 
         var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
         go.name = label;
-        go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+        go.transform.localRotation = Quaternion.Euler(0f, (float)facing, 0f);
         go.transform.localPosition = Vector3.zero;
 
         var bounds = WorldBounds(go);

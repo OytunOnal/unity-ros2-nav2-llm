@@ -25,9 +25,9 @@ are next.
  +-------------------------------------+         +------------------------------------------+
 ```
 
-The SLAM map of the test room (5 x 5 m, two boxes and a pillar):
+The test apartment (8 x 6 m: kitchen, living room, bedroom, hallway; the robot starts in the hallway):
 
-![SLAM map](docs/room_map_slam.png)
+![Apartment](docs/apartment_angle.png)
 
 ## Stack
 
