@@ -11,7 +11,8 @@ using UnityEngine.Rendering;
 // - Floors: one material per room (kitchen tiles, wood, bedroom carpet).
 // - Rugs: under the coffee table and beside the bed, found by object name so they follow your layout.
 //   Rugs get no collider: the robot drives over them and the lidar (13 cm up) does not see them.
-// - Light: a softer, warmer sun, gradient ambient light, a ceiling light per room, and a glow in each floor lamp.
+// - Light: no sun (the outside light is off), a dim ambient fill, a ceiling light per room, and a glow in each
+//   floor lamp.
 public static class ApartmentDressing
 {
     const string ModelFolder = "Assets/ThirdParty/KenneyFurnitureKit/Models";
@@ -110,22 +111,25 @@ public static class ApartmentDressing
 
     static void Lights(Transform apartment, Transform root)
     {
-        // Sun: lower intensity, warm, from the south-west, softer shadows.
-        foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+        // No light from outside: the sun is switched off, the rooms are lit by their own lamps.
+        foreach (var l in Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (l.type == LightType.Directional) l.gameObject.SetActive(false);
+
+        // Without a sun the default sky turns a muddy brown at the horizon: use a plain dark background.
+        RenderSettings.skybox = null;
+        var cam = Camera.main;
+        if (cam != null)
         {
-            if (l.type != LightType.Directional) continue;
-            l.transform.rotation = Quaternion.Euler(55f, 35f, 0f);
-            l.intensity = 1.1f;
-            l.color = new Color(1f, 0.95f, 0.86f);
-            l.shadows = LightShadows.Soft;
-            l.shadowStrength = 0.6f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.10f, 0.10f, 0.11f);
         }
 
-        // Ambient: sky / horizon / ground gradient instead of the default skybox, so shadows are not blue.
+        // Ambient: a dim, slightly warm fill so corners the lamps miss are not black. Trilight instead of the
+        // default skybox, so shadows are not blue.
         RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(0.62f, 0.64f, 0.68f);
-        RenderSettings.ambientEquatorColor = new Color(0.52f, 0.49f, 0.45f);
-        RenderSettings.ambientGroundColor = new Color(0.28f, 0.26f, 0.24f);
+        RenderSettings.ambientSkyColor = new Color(0.36f, 0.35f, 0.34f);
+        RenderSettings.ambientEquatorColor = new Color(0.30f, 0.28f, 0.26f);
+        RenderSettings.ambientGroundColor = new Color(0.16f, 0.15f, 0.14f);
 
         var group = Child(root, "Lights");
         foreach (var (name, area, _) in Rooms)
@@ -136,8 +140,8 @@ public static class ApartmentDressing
             var l = go.AddComponent<Light>();
             l.type = LightType.Point;
             l.color = WarmLight;
-            l.range = Mathf.Max(area.width, area.height) * 1.1f;
-            l.intensity = 1.4f;
+            l.range = Mathf.Max(area.width, area.height) * 1.3f;
+            l.intensity = 2.4f;
             l.shadows = LightShadows.Soft;
             l.shadowStrength = 0.5f;
         }
