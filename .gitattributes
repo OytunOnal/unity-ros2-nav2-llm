@@ -3,3 +3,7 @@
 *.png binary
 *.pgm binary
 *.dae text eol=lf
+*.fbx binary
+*.FBX binary
+*.glb binary
+*.unitypackage binary
