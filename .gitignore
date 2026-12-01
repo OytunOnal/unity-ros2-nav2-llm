@@ -1,0 +1,41 @@
+# Unity (generated, rebuilt on open)
+unity/[Ll]ibrary/
+unity/[Tt]emp/
+unity/[Oo]bj/
+unity/[Bb]uild/
+unity/[Bb]uilds/
+unity/[Ll]ogs/
+unity/[Uu]ser[Ss]ettings/
+unity/[Mm]emoryCaptures/
+unity/[Rr]ecordings/
+unity/ProfilerCaptures/
+unity/*.csproj
+unity/*.sln
+unity/*.slnx
+unity/*.suo
+unity/*.user
+unity/*.pidb
+unity/*.booproj
+unity/*.unityproj
+unity/.vs/
+unity/.vscode/
+unity/.idea/
+unity/crashlytics-buildid.txt
+unity/*.apk
+unity/*.aab
+
+# ROS 2 workspace (built in WSL)
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+__pycache__/
+*.pyc
+
+# Python
+.venv/
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

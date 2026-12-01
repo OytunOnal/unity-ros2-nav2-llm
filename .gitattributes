@@ -1,0 +1,5 @@
+# Keep LF everywhere: the ROS package is used from Linux (WSL) through a symlink.
+* text=auto eol=lf
+*.png binary
+*.pgm binary
+*.dae text eol=lf
