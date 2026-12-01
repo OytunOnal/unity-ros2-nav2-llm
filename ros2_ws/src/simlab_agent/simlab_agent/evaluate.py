@@ -93,7 +93,7 @@ def navigation(args) -> str:
     import time
 
     from action_msgs.msg import GoalStatus
-    from geometry_msgs.msg import PoseStamped
+    from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped
     from nav2_msgs.action import NavigateToPose
     import rclpy
     from rclpy.action import ActionClient
@@ -112,6 +112,26 @@ def navigation(args) -> str:
     nav = ActionClient(node, NavigateToPose, 'navigate_to_pose')
     if not nav.wait_for_server(timeout_sec=20.0):
         raise SystemExit('Nav2 is not running')
+
+    # Where the robot really is (Unity, ground truth) and where it thinks it is (AMCL).
+    pose: dict = {'truth': None, 'amcl': None, 'worst': 0.0}
+
+    def localization_error():
+        if pose['truth'] is None or pose['amcl'] is None:
+            return None
+        return math.dist(pose['truth'], pose['amcl'])
+
+    def on_truth(msg):
+        pose['truth'] = (msg.pose.position.x, msg.pose.position.y)
+        err = localization_error()
+        if err is not None:
+            pose['worst'] = max(pose['worst'], err)
+
+    def on_amcl(msg):
+        pose['amcl'] = (msg.pose.pose.position.x, msg.pose.pose.position.y)
+
+    node.create_subscription(PoseStamped, 'ground_truth/pose', on_truth, 10)
+    node.create_subscription(PoseWithCovarianceStamped, 'amcl_pose', on_amcl, 10)
     rows = []
     with open(jsonl, 'w', encoding='utf-8') as out:
         for p in places:
@@ -127,6 +147,7 @@ def navigation(args) -> str:
             def on_feedback(fb, r=recoveries):
                 r[0] = max(r[0], fb.feedback.number_of_recoveries)
 
+            pose['worst'] = localization_error() or 0.0
             t0 = time.monotonic()
             sent = nav.send_goal_async(goal, feedback_callback=on_feedback)
             rclpy.spin_until_future_complete(node, sent, timeout_sec=10.0)
@@ -144,19 +165,32 @@ def navigation(args) -> str:
                     status = 'timeout'
             row = {'place': p.id, 'status': status, 'ok': status == 'succeeded',
                    'drive_s': round(time.monotonic() - t0, 1), 'recoveries': recoveries[0]}
+            if pose['truth'] is not None:
+                err = localization_error()
+                row['true_dist_m'] = round(math.dist(pose['truth'], (p.x, p.y)), 3)
+                row['loc_err_m'] = round(err, 3) if err is not None else None
+                row['loc_err_max_m'] = round(pose['worst'], 3)
             rows.append(row)
             out.write(json.dumps(row) + '\n')
             print(f"{'ok ' if row['ok'] else 'BAD'} {p.id:14s} {status:10s} "
-                  f"{row['drive_s']:6.1f} s  recoveries {row['recoveries']}", flush=True)
+                  f"{row['drive_s']:6.1f} s  recoveries {row['recoveries']:2d}  "
+                  f"true distance {row.get('true_dist_m', '-')} m  AMCL error "
+                  f"{row.get('loc_err_m', '-')} m (max {row.get('loc_err_max_m', '-')})",
+                  flush=True)
     node.destroy_node()
     rclpy.try_shutdown()
 
     ok = [r for r in rows if r['ok']]
     times = sorted(r['drive_s'] for r in ok)
+    errs = [r['loc_err_max_m'] for r in rows if r.get('loc_err_max_m') is not None]
+    near = sum(1 for r in rows if r.get('true_dist_m') is not None and r['true_dist_m'] <= 0.25)
     report = (f'# Navigation tour: {args.label}\n\n{datetime.date.today()}, {len(rows)} goals\n\n'
-              '| Reached | Median time | Recoveries |\n|---|---|---|\n'
-              f'| {len(ok)} / {len(rows)} | {times[len(times) // 2] if times else 0:.0f} s | '
-              f"{sum(r['recoveries'] for r in rows)} |\n\n"
+              '| Nav2 succeeded | Really within 0.25 m | Median time | Recoveries '
+              '| Worst AMCL error |\n|---|---|---|---|---|\n'
+              f"| {len(ok)} / {len(rows)} | {f'{near} / {len(rows)}' if errs else '-'} | "
+              f'{times[len(times) // 2] if times else 0:.0f} s | '
+              f"{sum(r['recoveries'] for r in rows)} | "
+              f"{f'{max(errs):.2f} m' if errs else '-'} |\n\n"
               f"Failed: {', '.join(r['place'] for r in rows if not r['ok']) or 'none'}\n")
     md = jsonl.replace('.jsonl', '.md')
     with open(md, 'w', encoding='utf-8') as f:

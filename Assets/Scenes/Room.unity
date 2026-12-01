@@ -5116,6 +5116,7 @@ GameObject:
   - component: {fileID: 1063066027}
   - component: {fileID: 1063066030}
   - component: {fileID: 1063066031}
+  - component: {fileID: 1063066032}
   m_Layer: 0
   m_Name: turtlebot3_waffle
   m_TagString: robot
@@ -5222,6 +5223,20 @@ MonoBehaviour:
   leftJointName: wheel_left_joint
   rightJointName: wheel_right_joint
   publishRate: 30
+--- !u!114 &1063066032
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1063066026}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36d2f62a244398f40bfb3b5fb73986ca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GroundTruthPublisher
+  topic: ground_truth/pose
+  publishRate: 10
 --- !u!1001 &1067925950
 PrefabInstance:
   m_ObjectHideFlags: 0

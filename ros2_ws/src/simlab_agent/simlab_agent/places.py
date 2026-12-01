@@ -194,8 +194,9 @@ def build_places(furniture_json: str, map_yaml: str, standoff: float = 0.40,
     Return (places, missing).
 
     Every place is at least `min_clearance` from obstacles and reachable from `start` along
-    a corridor at least 2 * `path_clearance` wide (the robot is 0.31 m wide, so 0.5 m). The
-    reachability check keeps goals out of pockets the robot cannot drive into.
+    a corridor at least 2 * `path_clearance` wide. Nav2's planner treats the robot as a 0.27 m
+    circle (nav2_params.yaml), so a goal behind a narrower gap would be unplannable. The
+    reachability check also keeps goals out of pockets the robot cannot drive into.
     """
     with open(furniture_json, encoding='utf-8') as f:
         furniture = json.load(f)['furniture']

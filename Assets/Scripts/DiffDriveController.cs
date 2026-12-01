@@ -28,12 +28,21 @@ public class DiffDriveController : MonoBehaviour
     [Tooltip("Flip if the robot drives backwards: depends on how the importer oriented the wheel joints.")]
     [SerializeField] float wheelDirection = 1f;
 
+    [Header("Wheel speed loop (like the motor firmware)")]
+    [Tooltip("The joint drive alone lags behind slow targets: 0.25 rad/s turns in place did not move the robot at all. " +
+             "A PI loop on the measured wheel speed closes that gap, as a real motor controller does.")]
+    [SerializeField] bool closedLoop = true;
+    [SerializeField] float speedKp = 1.0f;        // extra target per unit of speed error
+    [SerializeField] float speedKi = 10f;         // 1/s, how fast a steady error is wound out
+    [SerializeField] float maxCorrection = 8f;    // rad/s, anti-windup clamp on the integral
+
     float linearX;   // m/s, ROS forward (latest command)
     float angularZ;  // rad/s, ROS counter-clockwise seen from above (turn left)
     float lastCommandTime = float.NegativeInfinity;
 
     float currentLinear;   // what the robot is actually asked to do this step, after limits
     float currentAngular;
+    float leftIntegral, rightIntegral;   // rad/s, the speed loop's accumulated correction
 
     // Read by WheelOdometryPublisher, so the geometry is defined in one place.
     public ArticulationBody LeftWheel => leftWheel;
@@ -85,15 +94,31 @@ public class DiffDriveController : MonoBehaviour
         float leftSpeed = v - w * wheelSeparation / 2f;  // m/s at the tire
         float rightSpeed = v + w * wheelSeparation / 2f;
 
-        SetWheelSpeed(leftWheel, leftSpeed);
-        SetWheelSpeed(rightWheel, rightSpeed);
+        SetWheelSpeed(leftWheel, leftSpeed, ref leftIntegral, dt);
+        SetWheelSpeed(rightWheel, rightSpeed, ref rightIntegral, dt);
     }
 
-    void SetWheelSpeed(ArticulationBody wheel, float surfaceSpeed)
+    void SetWheelSpeed(ArticulationBody wheel, float surfaceSpeed, ref float integral, float dt)
     {
+        // Tire speed (m/s) -> wheel spin (rad/s).
+        float desired = surfaceSpeed / wheelRadius;
+        float command = desired;
+        if (closedLoop)
+        {
+            if (Mathf.Approximately(desired, 0f))
+            {
+                integral = 0f;                       // stopping: let the drive brake, forget old corrections
+            }
+            else
+            {
+                float actual = wheelDirection * wheel.jointVelocity[0];   // rad/s, measured like an encoder
+                float error = desired - actual;
+                integral = Mathf.Clamp(integral + speedKi * error * dt, -maxCorrection, maxCorrection);
+                command = desired + speedKp * error + integral;
+            }
+        }
         var drive = wheel.xDrive;
-        // Tire speed (m/s) -> wheel spin (rad/s) -> ArticulationDrive uses degrees per second.
-        drive.targetVelocity = wheelDirection * surfaceSpeed / wheelRadius * Mathf.Rad2Deg;
+        drive.targetVelocity = wheelDirection * command * Mathf.Rad2Deg;   // ArticulationDrive uses degrees per second
         wheel.xDrive = drive;
     }
 
