@@ -43,9 +43,10 @@ The SLAM map of the test room (5 x 5 m, two boxes and a pillar):
 The repo root is the Unity project.
 
 ```
-Assets/Scenes/Room.unity       the test room
+Assets/Scenes/Room.unity       the test apartment (built by SimLab > Build Apartment)
 Assets/Scripts/                drive, lidar, odometry, ROS clock
-Assets/Editor/                 SimLab > Import TurtleBot3 (import + fixes, see below)
+Assets/Editor/                 SimLab > Import TurtleBot3 (import + fixes), SimLab > Build Apartment
+Assets/ThirdParty/             Kenney Furniture Kit (CC0)
 Assets/URDF/                   TurtleBot3 Waffle URDF and meshes (from nav2_minimal_tb3_sim)
 ros2_ws/src/simlab_bringup/    launch files, rviz config, saved map, Nav2 params
 docs/
@@ -90,6 +91,10 @@ These are the issues that came up and how they were fixed:
 | No Nav2 node activates | `following_server` still created a stamped `/cmd_vel` publisher in the same process | Same parameter for that node too |
 
 The import fixes run from the Unity menu `SimLab > Import TurtleBot3`.
+
+## Credits
+
+Furniture models: [Furniture Kit](https://kenney.nl/assets/furniture-kit) by Kenney, CC0 (`Assets/ThirdParty/KenneyFurnitureKit`).
 
 ## Next
 

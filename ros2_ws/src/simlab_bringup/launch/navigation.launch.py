@@ -20,7 +20,7 @@ def generate_launch_description():
     nav2 = get_package_share_directory('nav2_bringup')
 
     return LaunchDescription([
-        DeclareLaunchArgument('map', default_value=os.path.join(here, 'maps', 'room.yaml')),
+        DeclareLaunchArgument('map', default_value=os.path.join(here, 'maps', 'apartment.yaml')),
         DeclareLaunchArgument('params_file', default_value=os.path.join(here, 'config', 'nav2_params.yaml')),
 
         IncludeLaunchDescription(
