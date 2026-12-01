@@ -1,18 +1,23 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UIElements;
 using Unity.Robotics.ROSTCPConnector;
 using RosMessageTypes.Std;
 
-// Chat panel in the bottom-left corner of the Game view: type a command, the robot answers.
+// Chat panel down the right side of the Game view (UI Toolkit: Assets/UI/Chat/CommandChat.uxml + .uss).
 // Sends std_msgs/String on agent/command and std_msgs/Empty on agent/cancel; shows the JSON updates the
 // agent node (ros2 run simlab_agent serve) publishes on agent/status. Commands sent from elsewhere
 // (for example `ros2 topic pub` in a terminal) show up here too.
+[RequireComponent(typeof(UIDocument))]
 public class CommandChat : MonoBehaviour
 {
     [SerializeField] string commandTopic = "agent/command";
     [SerializeField] string cancelTopic = "agent/cancel";
     [SerializeField] string statusTopic = "agent/status";
-    [SerializeField] int maxEntries = 6;
+    [SerializeField] int maxEntries = 30;
+    [SerializeField, Range(0.2f, 0.45f)] float panelFraction = 0.3f;   // must match .chat-panel width in USS
+    [SerializeField] float fitWidth = 8.6f;                            // meters of floor to keep visible
+    [SerializeField] Camera view;
 
     // One agent/status message. Fields missing from the JSON keep these defaults.
     [System.Serializable]
@@ -27,20 +32,40 @@ public class CommandChat : MonoBehaviour
     {
         public int id = -1;              // -1 until the agent confirms it got the command
         public string user;
-        public string robot = "sending ...";
-        public Color color = Waiting;
+        public VisualElement robotBubble;
+        public Label robotText, robotDetail;
     }
 
-    static readonly Color Waiting = new Color(0.75f, 0.8f, 0.85f);
-    static readonly Color Busy = new Color(1f, 0.82f, 0.35f);
-    static readonly Color Good = new Color(0.45f, 0.95f, 0.6f);
-    static readonly Color Bad = new Color(1f, 0.5f, 0.45f);
+    const string Busy = "robot-bubble--busy", Good = "robot-bubble--good", Bad = "robot-bubble--bad";
 
     ROSConnection ros;
     readonly List<Entry> entries = new List<Entry>();
-    string input = "";
-    bool focusInput = true;
-    GUIStyle box, title, userLine, robotLine, field, button;
+    ScrollView list;
+    TextField field;
+    Label hint, connection;
+    VisualElement dot;
+    float baseSize;
+
+    void OnEnable()
+    {
+        VisualElement root = GetComponent<UIDocument>().rootVisualElement;
+        list = root.Q<ScrollView>("messageList");
+        field = root.Q<TextField>("commandField");
+        hint = root.Q<Label>("hintLabel");
+        connection = root.Q<Label>("modelLabel");
+        dot = root.Q("statusDot");
+        root.Q<Button>("sendButton").clicked += Send;
+        root.Q<Button>("stopButton").clicked += () => ros?.Publish(cancelTopic, new EmptyMsg());
+        // Enter sends. TrickleDown so the field does not swallow the key first.
+        field.RegisterCallback<KeyDownEvent>(e =>
+        {
+            if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter)
+            {
+                Send();
+                e.StopPropagation();
+            }
+        }, TrickleDown.TrickleDown);
+    }
 
     void Start()
     {
@@ -48,17 +73,51 @@ public class CommandChat : MonoBehaviour
         ros.RegisterPublisher<StringMsg>(commandTopic);
         ros.RegisterPublisher<EmptyMsg>(cancelTopic);
         ros.Subscribe<StringMsg>(statusTopic, OnStatus);
+        if (view == null) view = Camera.main;
+        if (view != null) baseSize = view.orthographicSize;
+        field.Focus();
     }
 
     void Send()
     {
-        string text = input.Trim();
-        if (text.Length == 0) return;
-        entries.Add(new Entry { user = text });
-        Trim();
+        string text = field.value.Trim();
+        field.value = "";
+        field.Focus();
+        if (text.Length == 0 || ros == null) return;
+        AddEntry(text);
         ros.Publish(commandTopic, new StringMsg(text));
-        input = "";
-        focusInput = true;
+    }
+
+    Entry AddEntry(string text)
+    {
+        hint.style.display = DisplayStyle.None;
+        var user = new VisualElement();
+        user.AddToClassList("user-bubble");
+        var userText = new Label(text);
+        userText.AddToClassList("user-text");
+        user.Add(userText);
+
+        var e = new Entry { user = text, robotBubble = new VisualElement() };
+        e.robotBubble.AddToClassList("robot-bubble");
+        e.robotText = new Label("sending ...");
+        e.robotText.AddToClassList("robot-text");
+        e.robotDetail = new Label();
+        e.robotDetail.AddToClassList("robot-detail");
+        e.robotDetail.style.display = DisplayStyle.None;
+        e.robotBubble.Add(e.robotText);
+        e.robotBubble.Add(e.robotDetail);
+
+        list.Add(user);
+        list.Add(e.robotBubble);
+        entries.Add(e);
+        while (entries.Count > maxEntries)
+        {
+            list.RemoveAt(1);               // index 0 is the hint label
+            list.RemoveAt(1);
+            entries.RemoveAt(0);
+        }
+        ScrollToEnd();
+        return e;
     }
 
     void OnStatus(StringMsg msg)
@@ -67,111 +126,72 @@ public class CommandChat : MonoBehaviour
         try { s = JsonUtility.FromJson<Status>(msg.data); }
         catch (System.ArgumentException) { return; }
 
-        Entry e = entries.Find(x => x.id == s.id && s.id >= 0);
+        Entry e = s.id >= 0 ? entries.Find(x => x.id == s.id) : null;
         if (e == null && s.stage == "thinking")
         {
             // Our own command coming back from the agent, or one sent from another tool.
-            e = entries.Find(x => x.id < 0 && x.user == s.command);
-            if (e == null) { e = new Entry { user = s.command }; entries.Add(e); Trim(); }
+            e = entries.Find(x => x.id < 0 && x.user == s.command) ?? AddEntry(s.command);
             e.id = s.id;
         }
         if (e == null) return;
         Describe(e, s);
+        ScrollToEnd();
     }
 
     static void Describe(Entry e, Status s)
     {
-        string why = string.IsNullOrEmpty(s.reason) ? "" : $" ({s.reason})";
+        string text = s.status, state = Bad;
         switch (s.stage)
         {
             case "thinking":
-                e.robot = "thinking ..."; e.color = Busy; break;
+                text = "thinking ..."; state = Busy; break;
             case "driving":
-                e.robot = $"going to {Pretty(s.place)}{why}" +
-                          (s.remaining_m >= 0 ? $", {s.remaining_m:F1} m left" : "");
-                e.color = Busy; break;
+                text = $"Going to the {Pretty(s.place)}" + (s.remaining_m >= 0 ? $", {s.remaining_m:F1} m left" : "");
+                state = Busy; break;
             case "done":
                 switch (s.status)
                 {
-                    case "succeeded": e.robot = $"arrived at {Pretty(s.place)} in {s.drive_s:F0} s"; e.color = Good; break;
-                    case "no_place": e.robot = $"I don't know where that is{why}"; e.color = Bad; break;
-                    case "canceled": e.robot = "stopped"; e.color = Waiting; break;
-                    case "aborted": e.robot = $"could not reach {Pretty(s.place)}"; e.color = Bad; break;
-                    case "nav2_unavailable": e.robot = "Nav2 is not running"; e.color = Bad; break;
-                    case "llm_error": e.robot = $"the language model did not answer{why}"; e.color = Bad; break;
-                    default: e.robot = s.status; e.color = Bad; break;
+                    case "succeeded": text = $"Arrived at the {Pretty(s.place)} in {s.drive_s:F0} s"; state = Good; break;
+                    case "no_place": text = "I don't know where that is."; break;
+                    case "canceled": text = "Stopped."; state = ""; break;
+                    case "aborted": text = $"I could not reach the {Pretty(s.place)}."; break;
+                    case "nav2_unavailable": text = "Navigation is not running."; break;
+                    case "llm_error": text = "The language model did not answer."; break;
                 }
                 break;
         }
+        e.robotText.text = text;
+        e.robotBubble.RemoveFromClassList(Busy);
+        e.robotBubble.RemoveFromClassList(Good);
+        e.robotBubble.RemoveFromClassList(Bad);
+        if (state.Length > 0) e.robotBubble.AddToClassList(state);
+
+        string detail = s.reason;
+        if (s.llm_s >= 0) detail += (detail.Length > 0 ? "  ·  " : "") + $"understood in {s.llm_s:F1} s";
+        e.robotDetail.text = detail;
+        e.robotDetail.style.display = detail.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
     }
 
-    static string Pretty(string place) => string.IsNullOrEmpty(place) ? "?" : place.Replace('_', ' ');
+    static string Pretty(string place) =>
+        string.IsNullOrEmpty(place) ? "?" : place == "tv" ? "TV" : place.Replace('_', ' ');
 
-    void Trim()
+    void ScrollToEnd()
     {
-        while (entries.Count > maxEntries) entries.RemoveAt(0);
+        // Wait one layout pass so the new bubbles have a height.
+        list.schedule.Execute(() => list.scrollOffset = new Vector2(0f, float.MaxValue));
     }
 
-    void OnGUI()
+    // Keep the apartment out from under the panel: draw the camera only in the free part of the screen,
+    // zoomed out if needed so the whole floor still fits across. Also show the bridge connection state.
+    void LateUpdate()
     {
-        if (box == null) MakeStyles();
-
-        const float w = 440f, lineH = 20f;
-        float h = 74f + entries.Count * (2 * lineH + 6f);
-        var area = new Rect(12f, Screen.height - h - 12f, w, h);
-
-        // Enter sends; checked before the text field sees the key.
-        Event ev = Event.current;
-        if (ev.type == EventType.KeyDown && (ev.keyCode == KeyCode.Return || ev.keyCode == KeyCode.KeypadEnter)
-            && GUI.GetNameOfFocusedControl() == "command")
+        if (view != null)
         {
-            Send();
-            ev.Use();
+            view.rect = new Rect(0f, 0f, 1f - panelFraction, 1f);
+            view.orthographicSize = Mathf.Max(baseSize, fitWidth / (2f * view.aspect));
         }
-
-        GUILayout.BeginArea(area, box);
-        GUILayout.Label("Talk to the robot", title);
-        foreach (Entry e in entries)
-        {
-            GUILayout.Label("you:  " + e.user, userLine, GUILayout.Height(lineH));
-            robotLine.normal.textColor = e.color;
-            GUILayout.Label("robot: " + e.robot, robotLine, GUILayout.Height(lineH));
-            GUILayout.Space(6f);
-        }
-        GUILayout.BeginHorizontal();
-        GUI.SetNextControlName("command");
-        input = GUILayout.TextField(input, 120, field, GUILayout.Height(26f));
-        if (GUILayout.Button("Send", button, GUILayout.Width(56f), GUILayout.Height(26f))) Send();
-        if (GUILayout.Button("Stop", button, GUILayout.Width(56f), GUILayout.Height(26f)))
-            ros.Publish(cancelTopic, new EmptyMsg());
-        GUILayout.EndHorizontal();
-        GUILayout.EndArea();
-
-        if (focusInput && ev.type == EventType.Repaint)
-        {
-            GUI.FocusControl("command");
-            focusInput = false;
-        }
-    }
-
-    void MakeStyles()
-    {
-        box = new GUIStyle(GUI.skin.box) { padding = new RectOffset(12, 12, 10, 10) };
-        box.normal.background = MakeTex(new Color(0.05f, 0.06f, 0.08f, 0.82f));
-        title = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold };
-        title.normal.textColor = Color.white;
-        userLine = new GUIStyle(GUI.skin.label) { fontSize = 14 };
-        userLine.normal.textColor = Color.white;
-        robotLine = new GUIStyle(GUI.skin.label) { fontSize = 14 };
-        field = new GUIStyle(GUI.skin.textField) { fontSize = 14, alignment = TextAnchor.MiddleLeft };
-        button = new GUIStyle(GUI.skin.button) { fontSize = 13 };
-    }
-
-    static Texture2D MakeTex(Color c)
-    {
-        var t = new Texture2D(1, 1);
-        t.SetPixel(0, 0, c);
-        t.Apply();
-        return t;
+        bool online = ros != null && ros.HasConnectionThread && !ros.HasConnectionError;
+        dot.EnableInClassList("status-dot--online", online);
+        connection.text = online ? "connected" : "offline";
     }
 }

@@ -10270,6 +10270,7 @@ GameObject:
   - component: {fileID: 2095048752}
   - component: {fileID: 2095048751}
   - component: {fileID: 2095048755}
+  - component: {fileID: 2095048756}
   m_Layer: 0
   m_Name: ROS overlays
   m_TagString: Untagged
@@ -10284,7 +10285,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2095048750}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e58b2e8d9543b594db3303a618abe66c, type: 3}
   m_Name: 
@@ -10319,7 +10320,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2095048750}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ad1b094fd0866624f8446e88d2147860, type: 3}
   m_Name: 
@@ -10359,6 +10360,32 @@ MonoBehaviour:
   cancelTopic: agent/cancel
   statusTopic: agent/status
   maxEntries: 6
+  panelFraction: 0.3
+  fitWidth: 8.6
+  view: {fileID: 0}
+--- !u!114 &2095048756
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2095048750}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 00bf669b4c48c5a45a990bbd0767c213, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: 0590939132200d543994ef40f5fe3c74, type: 3}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
 --- !u!1001 &2114941832
 PrefabInstance:
   m_ObjectHideFlags: 0
