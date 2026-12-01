@@ -34,8 +34,8 @@ places:
   description: the coffee table between the sofa and the TV
   room: living room
   x: 2.86
-  y: 5.382
-  yaw: -1.571
+  y: 3.26
+  yaw: 1.571
 - id: sofa
   description: the sofa / couch, facing the TV
   room: living room
@@ -46,7 +46,7 @@ places:
   description: the armchair
   room: living room
   x: 3.83
-  y: 5.67
+  y: 5.57
   yaw: 3.142
 - id: bookcase
   description: the bookcase / bookshelf
@@ -93,8 +93,8 @@ places:
 - id: kitchen
   description: the kitchen (fridge, stove, sink, dining table)
   room: kitchen
-  x: -0.7
-  y: 4.959
+  x: -0.75
+  y: 4.909
   yaw: 0.0
 - id: living_room
   description: the living room / lounge (sofa, TV, armchair, coffee table, bookcase)
@@ -105,7 +105,7 @@ places:
 - id: bedroom
   description: the bedroom (bed, nightstand, wardrobe)
   room: bedroom
-  x: 2.824
+  x: 2.974
   y: 0.679
   yaw: 0.0
 - id: hallway

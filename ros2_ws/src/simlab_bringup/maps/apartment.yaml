@@ -1,7 +1,7 @@
 image: apartment.pgm
 mode: trinary
-resolution: 0.050
-origin: [-1.534, -1.463, 0]
+resolution: 0.025
+origin: [-1.505, -1.472, 0]
 negate: 0
 occupied_thresh: 0.65
 free_thresh: 0.196
