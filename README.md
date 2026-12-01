@@ -3,8 +3,8 @@
 A TurtleBot3 simulated in Unity, driven by ROS 2 Nav2, and (next) commanded in natural language through an
 LLM agent, with a measured success rate.
 
-**Status: work in progress.** The robot drives to goals set in rviz2. The LLM agent and the evaluation table
-are next.
+**Status: work in progress.** The robot maps the apartment on its own and drives to goals set in rviz2.
+The LLM agent and the evaluation table are next.
 
 ## What works today
 
@@ -74,6 +74,31 @@ ros2 launch simlab_bringup navigation.launch.py   # Nav2 on the saved map
 ```
 
 In rviz2, use "2D Pose Estimate" to give AMCL the start pose, then "2D Goal Pose".
+
+## Autonomous mapping
+
+`ros2 launch simlab_bringup explore.launch.py` maps the apartment with no driver: SLAM Toolbox builds the
+map, Nav2 drives, and `frontier_explorer` (own package in `ros2_ws/src`, written because `explore_lite` is
+not available for ROS 2 Lyrical) keeps sending the robot to the edge of the known map, then saves it and
+returns to the start. Unity draws the live map, frontiers, goal and planned path over the apartment.
+
+![Autonomous mapping result](docs/explore_result.png)
+
+Planner and footprint settings were compared on the same apartment:
+
+| Setup | Time | Failed goals | Mapped | Back at start |
+|---|---|---|---|---|
+| Circle (0.22 m) + NavFn, inflation 0.70 m | 265 s | 3 / 27 | 31.9 m2 | yes |
+| Real footprint + Smac Hybrid-A* | 270 s | 9 / 24 | ~29 m2 | yes |
+| Real footprint + Smac State Lattice | 225 s | 5 / 21 | 31.4 m2 | yes |
+| State Lattice, two tight spots widened | 367 s | 8 / 24 | 32.6 m2 | yes |
+| State Lattice, inflation 0.35 m | 220 s | 12 / 25 | 26.8 m2 | no |
+| **Circle + NavFn, inflation 0.50 m, spots widened** | 551 s | 9 / 27 | **35.5 m2 (74%)** | yes |
+
+Hybrid-A* cannot turn in place and got stuck at doorways. State Lattice was the fastest but MPPI stalled
+in the 0.6 m gap into the living-room corner. A circle with a smaller inflation radius was slower but the
+only setup that reached that corner, so it is the default. What stays unmapped is behind or under
+furniture, out of a 2D lidar's sight.
 
 ## Problems found on the way
 
