@@ -30,6 +30,7 @@ setup(
             'go = simlab_agent.agent:go',
             'make_places = simlab_agent.places:main',
             'evaluate = simlab_agent.evaluate:main',
+            'serve = simlab_agent.server:main',
         ],
     },
 )

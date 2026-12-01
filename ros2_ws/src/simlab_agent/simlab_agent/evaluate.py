@@ -1,7 +1,8 @@
-"""
+r"""
 Evaluate the command interpreter against eval/commands.yaml.
 
-    ros2 run simlab_agent evaluate understanding --commands <repo>/eval/commands.yaml --out <repo>/eval/results
+    ros2 run simlab_agent evaluate understanding \\
+        --commands <repo>/eval/commands.yaml --out <repo>/eval/results
 
 "understanding" only asks the LLM (no robot): did it pick an accepted place for each command?
 It writes one JSON line per command and a Markdown table per category, so models can be compared.
@@ -74,7 +75,7 @@ def markdown_report(rows: list, model: str) -> str:
     lines.append(f'| **all** | **{ok} / {len(rows)}** | **{100 * ok / len(rows):.0f}%** |')
     wrong = [r for r in rows if not r['ok']]
     if wrong:
-        lines += ['', 'Wrong answers:', '', '| Command | Expected | Got | Model\'s reason |',
+        lines += ['', 'Wrong answers:', '', "| Command | Expected | Got | Model's reason |",
                   '|---|---|---|---|']
         for r in wrong:
             lines.append(f"| {r['text']} | {', '.join(r['expect'])} | {r['got']} | "
