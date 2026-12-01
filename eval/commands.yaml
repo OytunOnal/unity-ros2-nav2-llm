@@ -1,0 +1,54 @@
+# Evaluation commands (DRAFT, to review). Each command lists every place that counts as correct.
+# Place ids are the ones in ros2_ws/src/simlab_bringup/config/places.yaml.
+#
+# Categories:
+#   direct      names the place almost word for word
+#   synonym     another word for the same thing
+#   intent      says what the user wants, not where to go
+#   room        refers to a room, directly or by what is in it
+#   relational  describes a place by its relation to something else
+#   unknown     no such place in this home, or not a navigation command: expected "unknown"
+#   turkish     the same kinds of command, in Turkish
+commands:
+  # direct
+  - {id: d1, category: direct, text: "go to the fridge", expect: [fridge]}
+  - {id: d2, category: direct, text: "take me to the bed", expect: [bed]}
+  - {id: d3, category: direct, text: "drive to the front door", expect: [front_door]}
+  - {id: d4, category: direct, text: "go to the bookcase", expect: [bookcase]}
+
+  # synonym
+  - {id: s1, category: synonym, text: "head over to the couch", expect: [sofa]}
+  - {id: s2, category: synonym, text: "go to the closet", expect: [wardrobe]}
+  - {id: s3, category: synonym, text: "move next to the bedside table", expect: [nightstand]}
+  - {id: s4, category: synonym, text: "go to the cooker", expect: [stove]}
+
+  # intent
+  - {id: i1, category: intent, text: "I'm thirsty, get me something cold", expect: [fridge]}
+  - {id: i2, category: intent, text: "I want to watch the news", expect: [tv]}
+  - {id: i3, category: intent, text: "I need to wash these dishes", expect: [sink]}
+  - {id: i4, category: intent, text: "where can I hang my jacket?", expect: [coat_rack]}
+  - {id: i5, category: intent, text: "I'm tired, I want to lie down", expect: [bed, bedroom]}
+
+  # room
+  - {id: r1, category: room, text: "go to the kitchen", expect: [kitchen]}
+  - {id: r2, category: room, text: "go to the room where I sleep", expect: [bedroom]}
+  - {id: r3, category: room, text: "head over to the room with the stove", expect: [kitchen]}
+  - {id: r4, category: room, text: "go to the lounge", expect: [living_room]}
+
+  # relational
+  - {id: l1, category: relational, text: "go to the table between the sofa and the TV", expect: [coffee_table]}
+  - {id: l2, category: relational, text: "go to the seat next to the floor lamp", expect: [armchair]}
+  - {id: l3, category: relational, text: "go to the table where we eat", expect: [dining_table]}
+
+  # unknown
+  - {id: u1, category: unknown, text: "go to the garage", expect: [unknown]}
+  - {id: u2, category: unknown, text: "take me to the bathroom", expect: [unknown]}
+  - {id: u3, category: unknown, text: "dance for me", expect: [unknown]}
+  - {id: u4, category: unknown, text: "what's the weather like?", expect: [unknown]}
+
+  # turkish
+  - {id: t1, category: turkish, text: "buzdolabına git", expect: [fridge]}
+  - {id: t2, category: turkish, text: "yatak odasına git", expect: [bedroom]}
+  - {id: t3, category: turkish, text: "televizyon izlemek istiyorum", expect: [tv]}
+  - {id: t4, category: turkish, text: "kapıya git", expect: [front_door]}
+  - {id: t5, category: turkish, text: "bodruma in", expect: [unknown]}

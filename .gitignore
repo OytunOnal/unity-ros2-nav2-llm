@@ -39,3 +39,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Unity crash recovery (scene backups written after an editor crash)
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta

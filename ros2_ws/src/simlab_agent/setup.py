@@ -29,6 +29,7 @@ setup(
             'ask = simlab_agent.agent:ask',
             'go = simlab_agent.agent:go',
             'make_places = simlab_agent.places:main',
+            'evaluate = simlab_agent.evaluate:main',
         ],
     },
 )
