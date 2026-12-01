@@ -4,9 +4,11 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Builds the test apartment (8 x 6 m) in the open scene: floor, walls with doorways, and furniture from the
-// Kenney Furniture Kit (CC0). Safe to run again: it replaces the previous "Apartment" object.
+// Kenney Furniture Kit (CC0). This is the starting layout only: furniture has since been moved by hand in
+// Room.unity, and the scene is the source of truth.
 //
-//   SimLab > Build Apartment
+//   SimLab > Build Apartment                      only when the scene has no "Apartment" yet
+//   SimLab > Rebuild Apartment (discards edits)   deletes the current apartment, hand edits included
 //
 // Layout in apartment coordinates (meters, x east, z north). The robot starts in the hallway, which is placed
 // at the world origin, facing north. Kenney models face -Z (south) at yaw 0; Facing turns them.
@@ -35,11 +37,28 @@ public static class ApartmentBuilder
     [MenuItem("SimLab/Build Apartment")]
     public static void Build()
     {
+        if (GameObject.Find("Apartment") != null)
+        {
+            Debug.LogWarning("[ApartmentBuilder] The scene already has an Apartment (with hand edits). " +
+                             "Use 'Rebuild Apartment (discards edits)' to start over.");
+            return;
+        }
+        BuildFresh();
+    }
+
+    [MenuItem("SimLab/Rebuild Apartment (discards edits)")]
+    public static void Rebuild()
+    {
+        var old = GameObject.Find("Apartment");
+        if (old != null) Object.DestroyImmediate(old);
+        BuildFresh();
+    }
+
+    static void BuildFresh()
+    {
         SetKenneyImportScale();
         placed.Clear();
 
-        var old = GameObject.Find("Apartment");
-        if (old != null) Object.DestroyImmediate(old);
         var oldObstacles = GameObject.Find("Obstacles");   // the first 5 x 5 m test room
         if (oldObstacles != null) Object.DestroyImmediate(oldObstacles);
 
