@@ -4,13 +4,16 @@ Run sim_bridge.launch.py first (bridge, TF, rviz2), press Play in Unity, then:
 
     ros2 launch simlab_bringup navigation.launch.py
 
-In rviz2: "2D Pose Estimate" to tell AMCL where the robot starts, then "2D Goal Pose" to send a goal.
+The robot starts where the map was made (the map origin), so AMCL gets that as its initial pose
+automatically (initial_pose:=false to set it by hand with "2D Pose Estimate" in rviz2).
 """
 import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription,
+                            TimerAction)
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 
@@ -22,6 +25,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('map', default_value=os.path.join(here, 'maps', 'apartment.yaml')),
         DeclareLaunchArgument('params_file', default_value=os.path.join(here, 'config', 'nav2_params.yaml')),
+        DeclareLaunchArgument('initial_pose', default_value='true',
+                              description='Tell AMCL the robot starts at the map origin'),
 
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(os.path.join(nav2, 'launch', 'bringup_launch.py')),
@@ -34,4 +39,15 @@ def generate_launch_description():
                 'use_speed_zones': 'False',
             }.items(),
         ),
+
+        # AMCL waits for a first pose before it localizes. Give it the map origin once Nav2 is up.
+        TimerAction(period=12.0, actions=[ExecuteProcess(
+            cmd=['ros2', 'topic', 'pub', '--once', '/initialpose',
+                 'geometry_msgs/msg/PoseWithCovarianceStamped',
+                 '{header: {frame_id: map}, pose: {pose: {orientation: {w: 1.0}}, '
+                 'covariance: [0.05, 0, 0, 0, 0, 0, 0, 0.05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '
+                 '0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.03]}}'],
+            output='screen',
+            condition=IfCondition(LaunchConfiguration('initial_pose')),
+        )]),
     ])

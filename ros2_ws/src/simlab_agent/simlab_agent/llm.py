@@ -80,7 +80,7 @@ def parse_answer(text: str, place_ids: list):
 
 class OllamaClient:
 
-    def __init__(self, model: str = 'qwen3.5:4b', url: str = '', timeout_s: float = 60.0):
+    def __init__(self, model: str = 'qwen3.5:4b', url: str = '', timeout_s: float = 120.0):
         self.model = model
         self.url = url or f'http://{windows_host()}:11434'
         self.timeout_s = timeout_s
@@ -99,8 +99,17 @@ class OllamaClient:
             'options': {'temperature': 0},
         }
         t0 = time.monotonic()
-        r = requests.post(f'{self.url}/api/chat', json=body, timeout=self.timeout_s)
-        r.raise_for_status()
+        # The first request after Ollama starts also loads the model (~20 s on this laptop) and
+        # can fail while it does; try once more before giving up.
+        for attempt in (1, 2):
+            try:
+                r = requests.post(f'{self.url}/api/chat', json=body, timeout=self.timeout_s)
+                r.raise_for_status()
+                break
+            except requests.RequestException:
+                if attempt == 2:
+                    raise
+                time.sleep(2.0)
         text = r.json()['message']['content']
         place, reason = parse_answer(text, ids)
         return Choice(place, reason, self.model, time.monotonic() - t0, text)
