@@ -51,6 +51,11 @@ Visualization Manager:
       Color: 0; 200; 255
       Line Width: 0.03
       Line Style: Billboards
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Frontiers
+      Enabled: true
+      Topic:
+        Value: /explore/frontiers
   Global Options:
     Fixed Frame: map
     Background Color: 48; 48; 48
