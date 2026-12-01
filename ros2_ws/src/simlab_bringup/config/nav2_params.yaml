@@ -3,10 +3,10 @@
 # DiffDriveController in Unity (maxAngularSpeed 1.0 rad/s, maxAngularAccel 2.5 rad/s^2).
 amcl:
   ros__parameters:
-    alpha1: 0.2
-    alpha2: 0.2
-    alpha3: 0.2
-    alpha4: 0.2
+    alpha1: 0.1  # SIMLAB: odometry is good since the wheel speed loop (default 0.2)
+    alpha2: 0.1  # SIMLAB: odometry is good since the wheel speed loop (default 0.2)
+    alpha3: 0.1  # SIMLAB: odometry is good since the wheel speed loop (default 0.2)
+    alpha4: 0.1  # SIMLAB: odometry is good since the wheel speed loop (default 0.2)
     alpha5: 0.2
     base_frame_id: "base_footprint"
     beam_skip_distance: 0.5
@@ -19,7 +19,7 @@ amcl:
     laser_max_range: 100.0
     laser_min_range: -1.0
     laser_model_type: "likelihood_field"
-    max_beams: 60
+    max_beams: 120  # SIMLAB: use more of the 360 rays (default 60)
     max_particles: 2000
     min_particles: 500
     odom_frame_id: "odom"
@@ -31,15 +31,15 @@ amcl:
     resample_interval: 1
     robot_model_type: "nav2_amcl::DifferentialMotionModel"
     save_pose_rate: 0.5
-    sigma_hit: 0.2
+    sigma_hit: 0.1  # SIMLAB: the simulated lidar has no noise (default 0.2); 0.05 made AMCL diverge
     tf_broadcast: true
     transform_tolerance: 1.0
     introspection_mode: "disabled"
-    update_min_a: 0.2
-    update_min_d: 0.25
-    z_hit: 0.5
+    update_min_a: 0.1  # SIMLAB: update more often (default 0.2)
+    update_min_d: 0.1  # SIMLAB: (default 0.25). AMCL error 7 -> 3.5 cm against Unity ground truth
+    z_hit: 0.8  # SIMLAB: (default 0.5)
     z_max: 0.05
-    z_rand: 0.5
+    z_rand: 0.2  # SIMLAB: (default 0.5)
     z_short: 0.05
     scan_topic: scan
 
@@ -67,6 +67,9 @@ bt_navigator:
       search_window: 2.0
     bt_search_directories:
       - $(find-pkg-share nav2_bt_navigator)/behavior_trees
+    # SIMLAB: keep the chosen route unless it becomes blocked. The default replans from scratch every
+    # second, and the route flipped between the two ways around the dining table mid-way.
+    default_nav_to_pose_bt_xml: "$(find-pkg-share nav2_bt_navigator)/behavior_trees/navigate_w_recovery_and_replanning_only_if_path_becomes_invalid.xml"
     # 'default_nav_through_poses_bt_xml' and 'default_nav_to_pose_bt_xml' are use defaults:
     # nav2_bt_navigator/navigate_to_pose_w_replanning_and_recovery.xml
     # nav2_bt_navigator/navigate_through_poses_w_replanning_and_recovery.xml
@@ -110,8 +113,11 @@ controller_server:
 
     # Progress checker parameters
     progress_checker:
-      plugin: "nav2_controller::SimpleProgressChecker"
+      # SIMLAB: count turning in place as progress; the default (distance only) aborted goals while
+      # RPP turned to the final heading.
+      plugin: "nav2_controller::PoseProgressChecker"
       required_movement_radius: 0.5
+      required_movement_angle: 0.5
       movement_time_allowance: 10.0
     # Goal checker parameters
     #precise_goal_checker:
@@ -134,111 +140,34 @@ controller_server:
       inversion_yaw_tolerance: 0.4
       minimum_rotation_angle: 0.785
       reject_unit_path: false
+    # SIMLAB: Regulated Pure Pursuit instead of MPPI. With MPPI the robot weaved 30-50 cm around a
+    # straight plan in open rooms; RPP keeps within a few cm and halved the time per goal (see
+    # eval/results, navigation-*). MPPI's settings are in git history (commit d1feb87).
     FollowPath:
-      plugin: "nav2_mppi_controller::MPPIController"
-      time_steps: 56
-      model_dt: 0.05
-      model_delay_vx: 0.0
-      model_delay_vy: 0.0
-      model_delay_wz: 0.0
-      batch_size: 2000
-      open_loop: false
-      ax_max: 3.0
-      ax_min: -3.0
-      ay_max: 3.0
-      ay_min: -3.0
-      az_max: 3.5
-      vx_std: 0.2
-      vy_std: 0.2
-      wz_std: 0.4
-      vx_max: 0.5
-      vx_min: -0.35
-      vy_max: 0.5
-      wz_max: 1.0  # SIMLAB: Unity robot turns at most 1.0 rad/s (default 1.9)
-      iteration_count: 1
-      temperature: 0.3
-      gamma: 0.015
-      visualize: true
-      publish_optimal_trajectory: true
-      regenerate_noises: true
-      motion_model: "diff_drive"
-      diff_drive:
-        plugin: "mppi::DiffDriveMotionModel"
-      TrajectoryVisualizer:
-        trajectory_step: 5
-        time_step: 3
-      TrajectoryValidator:
-        # The validator can be configured with additional parameters if needed.
-        plugin: "mppi::DefaultOptimalTrajectoryValidator"
-        collision_lookahead_time: 2.0  # Time to look ahead to check for collisions
-        consider_footprint: false
-      critics:
-        [
-          "ConstraintCritic",
-          "CostCritic",
-          "GoalCritic",
-          "GoalAngleCritic",
-          "PathAlignCritic",
-          "PathFollowCritic",
-          "PathAngleCritic",
-          "PreferForwardCritic",
-        ]
-      ConstraintCritic:
-        enabled: true
-        cost_power: 1
-        cost_weight: 4.0
-      GoalCritic:
-        enabled: true
-        cost_power: 1
-        cost_weight: 5.0
-        threshold_to_consider: 1.4
-      GoalAngleCritic:
-        enabled: true
-        cost_power: 1
-        cost_weight: 3.0
-        threshold_to_consider: 0.5
-      PreferForwardCritic:
-        enabled: true
-        cost_power: 1
-        cost_weight: 5.0
-        threshold_to_consider: 0.5
-      CostCritic:
-        enabled: true
-        cost_power: 1
-        cost_weight: 3.81
-        near_collision_cost: 253
-        critical_cost: 300.0
-        consider_footprint: false
-        collision_cost: 1000000.0
-        near_goal_distance: 1.0
-        trajectory_point_step: 2
-      PathAlignCritic:
-        enabled: true
-        cost_power: 1
-        cost_weight: 14.0
-        max_path_occupancy_ratio: 0.05
-        trajectory_point_step: 4
-        threshold_to_consider: 0.5
-        offset_from_furthest: 20
-        use_path_orientations: false
-      PathFollowCritic:
-        enabled: true
-        cost_power: 1
-        cost_weight: 5.0
-        offset_from_furthest: 5
-        threshold_to_consider: 1.4
-      PathAngleCritic:
-        enabled: true
-        cost_power: 1
-        cost_weight: 2.0
-        offset_from_furthest: 4
-        threshold_to_consider: 0.5
-        max_angle_to_furthest: 1.0
-        mode: 0
-      # TwirlingCritic:
-      #   enabled: true
-      #   twirling_cost_power: 1
-      #   twirling_cost_weight: 10.0
+      plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
+      max_linear_vel: 0.26                    # SIMLAB: real TurtleBot3 Waffle top speed (ROBOTIS spec)
+      lookahead_dist: 0.6
+      min_lookahead_dist: 0.3
+      max_lookahead_dist: 0.9
+      lookahead_time: 1.5
+      use_velocity_scaled_lookahead_dist: false
+      use_rotate_to_heading: true             # turn in place first when the path starts behind
+      rotate_to_heading_min_angle: 0.785
+      rotate_to_heading_angular_vel: 1.0
+      max_angular_accel: 1.2                  # SIMLAB: gentle turns (matches velocity_smoother)
+      approach_velocity_scaling_dist: 0.4
+      min_approach_linear_velocity: 0.15
+      use_collision_detection: false          # SIMLAB: collision_monitor is the safety layer; this stopped the robot in tight spots
+      use_regulated_linear_velocity_scaling: true
+      use_cost_regulated_linear_velocity_scaling: true   # SIMLAB: slow down near obstacles
+      cost_scaling_dist: 0.6
+      cost_scaling_gain: 1.0
+      inflation_cost_scaling_factor: 3.0      # must match the costmaps' inflation layer
+      regulated_linear_scaling_min_radius: 0.9
+      regulated_linear_scaling_min_speed: 0.25
+      allow_reversing: false
+      use_fixed_curvature_lookahead: false
+      interpolate_curvature_after_goal: false
 
 local_costmap:
   local_costmap:
@@ -403,13 +332,23 @@ planner_server:
     costmap_update_timeout: 1.0
     introspection_mode: "disabled"
     GridBased:
-      # SIMLAB: back to NavFn (default). Smac Hybrid-A* and State Lattice with the real footprint were
-      # tried and compared; see notes/03-navigation.md in the learning repo.
-      plugin: "nav2_navfn_planner::NavfnPlanner"
-      tolerance: 0.5
-      use_astar: false
-      max_cycles_factor: 4
+      # SIMLAB: Smac 2D instead of NavFn. NavFn's path followed the 5 cm grid in steps and hugged corners;
+      # Smac 2D smooths its path, and cost_travel_multiplier makes passing close to obstacles expensive.
+      plugin: "nav2_smac_planner::SmacPlanner2D"
+      tolerance: 0.25
+      downsample_costmap: false
+      downsampling_factor: 1
       allow_unknown: true
+      max_iterations: 1000000
+      max_on_approach_iterations: 1000
+      max_planning_time: 2.0
+      cost_travel_multiplier: 2.0
+      use_final_approach_orientation: false
+      smoother:
+        max_iterations: 1000
+        w_smooth: 0.3
+        w_data: 0.2
+        tolerance: 1.0e-10
 
 smoother_server:
   ros__parameters:
@@ -506,10 +445,10 @@ velocity_smoother:
     smoothing_frequency: 20.0
     scale_velocities: false
     feedback: "OPEN_LOOP"
-    max_velocity: [0.5, 0.0, 1.0]  # SIMLAB: angular 1.0 (default 2.0)
-    min_velocity: [-0.5, 0.0, -1.0]  # SIMLAB: angular -1.0 (default -2.0)
-    max_accel: [3.0, 0.0, 2.5]  # SIMLAB: angular 2.5 (default 3.5)
-    max_decel: [-3.0, 0.0, -2.5]  # SIMLAB: angular -2.5 (default -3.5)
+    max_velocity: [0.26, 0.0, 1.82]  # SIMLAB: the real Waffle (ROBOTIS spec), same limits in Unity
+    min_velocity: [-0.26, 0.0, -1.82]
+    max_accel: [0.8, 0.0, 1.2]  # SIMLAB: gentle starts and turns; Unity's motors allow 3.0 / 2.5
+    max_decel: [-1.0, 0.0, -1.5]
     odom_topic: "odom"
     odom_duration: 0.1
     deadband_velocity: [0.0, 0.0, 0.0]
@@ -534,7 +473,10 @@ collision_monitor:
     FootprintApproach:
       type: "polygon"
       action_type: "approach"
-      footprint_topic: "local_costmap/published_footprint"
+      # SIMLAB: the real Waffle rectangle (+1 cm), not the costmaps' 0.22 m circle. With the circle the
+      # robot counted as touching a chair it was only facing, and every motion, turning away included,
+      # was blocked.
+      points: "[[0.087, 0.165], [0.087, -0.165], [-0.215, -0.165], [-0.215, 0.165]]"
       time_before_collision: 1.2
       simulation_time_step: 0.1
       min_points: 6

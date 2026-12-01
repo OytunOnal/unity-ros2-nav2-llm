@@ -16,9 +16,9 @@ public class DiffDriveController : MonoBehaviour
     [SerializeField] float wheelRadius = 0.033f;     // m
     [SerializeField] float wheelSeparation = 0.288f; // m, distance between the wheels
 
-    [Header("Limits (linear matches Nav2 velocity_smoother defaults; angular is lower, keep Nav2 in sync)")]
-    [SerializeField] float maxLinearSpeed = 0.5f;    // m/s
-    [SerializeField] float maxAngularSpeed = 1.0f;   // rad/s, below Nav2 default 2.0: smoother turns
+    [Header("Limits: the real TurtleBot3 Waffle (ROBOTIS e-Manual spec), so Nav2 tuning carries over")]
+    [SerializeField] float maxLinearSpeed = 0.26f;   // m/s
+    [SerializeField] float maxAngularSpeed = 1.82f;  // rad/s
     [SerializeField] float maxLinearAccel = 3.0f;    // m/s^2
     [SerializeField] float maxAngularAccel = 2.5f;   // rad/s^2, below Nav2 default 3.5: smoother turns
 

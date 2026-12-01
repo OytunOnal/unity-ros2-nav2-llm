@@ -27,6 +27,9 @@ public class ExplorationOverlay : MonoBehaviour
     MeshFilter frontierMesh;
     GameObject goalBall;
     LineRenderer plan;
+    readonly List<Vector3> planPoints = new List<Vector3>();
+    int planStart;          // index of the first plan point still ahead of the robot
+    Transform robot;        // the robot body that physics moves (articulation root)
 
     void Start()
     {
@@ -56,6 +59,11 @@ public class ExplorationOverlay : MonoBehaviour
         ros.Subscribe<PoseArrayMsg>(frontierTopic, OnFrontierCells);
         ros.Subscribe<PoseArrayMsg>(goalTopic, OnGoal);
         ros.Subscribe<PathMsg>(planTopic, OnPlan);
+
+        var drive = FindFirstObjectByType<DiffDriveController>();
+        if (drive != null)
+            foreach (var ab in drive.GetComponentsInChildren<ArticulationBody>())
+                if (ab.isRoot) { robot = ab.transform; break; }
     }
 
     void OnFrontierCells(PoseArrayMsg msg)
@@ -97,11 +105,38 @@ public class ExplorationOverlay : MonoBehaviour
 
     void OnPlan(PathMsg msg)
     {
-        plan.positionCount = msg.poses.Length;
-        for (int i = 0; i < msg.poses.Length; i++)
+        planPoints.Clear();
+        foreach (var pose in msg.poses)
+            planPoints.Add(RosToUnity.Point(pose.pose.position.x, pose.pose.position.y, height + 0.01f));
+        planStart = 0;
+        DrawRemainingPlan();
+    }
+
+    // Nav2 publishes a new plan only when it replans, which with the current behavior tree is only when
+    // the route gets blocked. Draw just the part still ahead of the robot, so the line shrinks as it drives.
+    void Update()
+    {
+        if (planPoints.Count > 0) DrawRemainingPlan();
+    }
+
+    void DrawRemainingPlan()
+    {
+        if (robot != null)
         {
-            var p = msg.poses[i].pose.position;
-            plan.SetPosition(i, RosToUnity.Point(p.x, p.y, height + 0.01f));
+            // Walk forward from the last match: the closest point within the next 1.5 m of path.
+            Vector3 r = robot.position;
+            int best = planStart;
+            float bestDist = float.MaxValue, walked = 0f;
+            for (int i = planStart; i < planPoints.Count && walked < 1.5f; i++)
+            {
+                if (i > planStart) walked += Vector3.Distance(planPoints[i - 1], planPoints[i]);
+                float d = (planPoints[i].x - r.x) * (planPoints[i].x - r.x) + (planPoints[i].z - r.z) * (planPoints[i].z - r.z);
+                if (d < bestDist) { bestDist = d; best = i; }
+            }
+            planStart = best;
         }
+        int n = planPoints.Count - planStart;
+        plan.positionCount = n;
+        for (int i = 0; i < n; i++) plan.SetPosition(i, planPoints[planStart + i]);
     }
 }

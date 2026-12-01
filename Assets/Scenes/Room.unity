@@ -5197,13 +5197,17 @@ MonoBehaviour:
   rightWheel: {fileID: 0}
   wheelRadius: 0.033
   wheelSeparation: 0.288
-  maxLinearSpeed: 0.5
-  maxAngularSpeed: 1
+  maxLinearSpeed: 0.26
+  maxAngularSpeed: 1.82
   maxLinearAccel: 3
   maxAngularAccel: 2.5
   driveDamping: 100
   driveForceLimit: 10
   wheelDirection: 1
+  closedLoop: 1
+  speedKp: 1
+  speedKi: 10
+  maxCorrection: 8
 --- !u!114 &1063066031
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5237,6 +5241,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GroundTruthPublisher
   topic: ground_truth/pose
   publishRate: 10
+  body: {fileID: 0}
 --- !u!1001 &1067925950
 PrefabInstance:
   m_ObjectHideFlags: 0
