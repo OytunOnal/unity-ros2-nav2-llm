@@ -31,7 +31,7 @@ amcl:
     resample_interval: 1
     robot_model_type: "nav2_amcl::DifferentialMotionModel"
     save_pose_rate: 0.5
-    sigma_hit: 0.1  # SIMLAB: the simulated lidar has no noise (default 0.2); 0.05 made AMCL diverge
+    sigma_hit: 0.05  # SIMLAB: noise-free lidar on an accurate 2.5 cm map (default 0.2). On the old warped map 0.05 made AMCL diverge
     tf_broadcast: true
     transform_tolerance: 1.0
     introspection_mode: "disabled"
