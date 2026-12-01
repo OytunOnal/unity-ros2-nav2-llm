@@ -16,8 +16,9 @@ A frontier cell is a free cell next to an unknown cell. Once a second the node:
    global costmap,
 3. scores it: `size_weight * size - distance_weight * distance to the robot`,
 4. sends the best one to Nav2 (`navigate_to_pose`), facing away from the robot,
-5. drops the goal when the area around it has been mapped, and blacklists goals that fail or where the
-   robot stops making progress.
+5. drops the goal when the area around it has been mapped, skips goals it already reached or that are
+   closer than `min_goal_distance` (the lidar cannot see right next to the robot, which looks like a
+   frontier), and blacklists goals that fail or where the robot stops making progress.
 
 When no frontier is left for a few checks in a row, it saves the map through `map_saver`
 (`/map_saver/save_map`) and returns to the start pose.
@@ -44,11 +45,17 @@ Frontiers and the current goal are published as markers on `explore/frontiers` f
 | `global_frame` / `robot_frame` | `map` / `base_footprint` | for the robot pose |
 | `min_frontier_size` | `8` | cells; smaller frontiers are ignored |
 | `free_threshold` | `25` | occupancy value up to which a cell counts as free |
-| `cost_threshold` | `50` | costmap value from which a goal cell is rejected |
+| `cost_threshold` | `90` | costmap value (0..100, 99 = inscribed) from which a goal cell is rejected |
 | `size_weight` / `distance_weight` | `1.0` / `8.0` | score = size * w1 - distance [m] * w2 |
-| `blacklist_radius` | `0.5` | m around failed goals that are skipped |
+| `blacklist_radius` | `0.5` | m around failed or already reached goals that are skipped |
+| `min_goal_distance` | `0.5` | m; closer frontiers are ignored (the lidar's blind ring around the robot looks like one) |
 | `progress_timeout` | `20.0` | s without moving 0.1 m before a goal is given up |
-| `done_checks` | `3` | empty checks in a row before exploration ends |
+| `done_checks` | `5` | empty checks in a row before exploration ends |
+| `give_up_checks` | `15` | same, when frontiers remain but none can be reached |
+| `approach_radius` | `1.0` | m; a frontier inside the inflated costmap is observed from a safe cell this close |
+| `segment_size` | `1.0` | m; large frontiers are cut into pieces of about this size |
+| `gap_fill_passes` | `2` | passes that fill unknown cells between lidar rays |
+| `cancel_settle` | `1.5` | s to wait after cancelling a goal before sending the next |
 | `planner_frequency` | `1.0` | Hz |
 | `save_map_path` | `''` | where to save the map (no extension); empty to skip |
 | `return_to_start` | `true` | drive back to the start pose at the end |

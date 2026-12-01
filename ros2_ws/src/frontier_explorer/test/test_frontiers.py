@@ -1,5 +1,8 @@
-from frontier_explorer.frontiers import (find_frontiers, frontier_mask, goal_cell, near_any,
-                                         score)
+import math
+
+from frontier_explorer.frontiers import (approach_cell, fill_ray_gaps, find_frontiers,
+                                         frontier_mask, goal_cell, near_any, score,
+                                         split_frontiers)
 import numpy as np
 
 U, F, W = -1, 0, 100   # unknown, free, wall (occupied)
@@ -59,3 +62,60 @@ def test_score_prefers_big_and_near():
 def test_near_any():
     assert near_any((1.0, 1.0), [(1.2, 1.1)], 0.5)
     assert not near_any((1.0, 1.0), [(2.0, 2.0)], 0.5)
+
+
+def lidar_fan(size=81, radius=35, step_deg=2.0):
+    """Build the map one lidar scan leaves: free spokes from the robot, unknown in between."""
+    g = np.full((size, size), U, dtype=np.int16)
+    c = size // 2
+    a = 0.0
+    while a < 360.0:
+        for k in range(radius * 2 + 1):
+            t = k / 2.0
+            r = int(round(c + t * math.sin(math.radians(a))))
+            col = int(round(c + t * math.cos(math.radians(a))))
+            g[r, col] = F
+        a += step_deg
+    return g
+
+
+def test_gaps_between_lidar_rays_are_not_frontiers():
+    fan = lidar_fan()
+    raw = find_frontiers(fan, min_size=8, gap_fill_passes=0)
+    filled = find_frontiers(fan, min_size=8, gap_fill_passes=2)
+    # Without filling, the far end of the fan breaks up into slivers between rays; with it,
+    # the edge of the scan is one ring around the robot.
+    assert len(filled) == 1
+    assert filled[0].size > 100
+    assert sum(f.size for f in raw) < filled[0].size or len(raw) != 1
+
+
+def test_gap_filling_keeps_walls_and_open_unknown():
+    g = np.full((5, 7), U, dtype=np.int16)
+    g[:, :3] = F
+    g[2, 3] = W                      # a wall cell between free and unknown stays a wall
+    out = fill_ray_gaps(g, passes=2)
+    assert out[2, 3] == W
+    assert (out[:, 5:] == U).all()   # unknown beyond the edge stays unknown
+
+
+def test_a_ring_around_the_robot_splits_into_goals_away_from_it():
+    fan = lidar_fan()
+    ring = find_frontiers(fan, min_size=8)
+    assert len(ring) == 1
+    centre = fan.shape[0] // 2
+    # The whole ring's centroid is the robot itself: useless as a goal.
+    assert math.dist(ring[0].centroid, (centre, centre)) < 3
+    pieces = split_frontiers(ring, segment_cells=20, min_size=4)
+    assert len(pieces) >= 4
+    assert all(math.dist(p.centroid, (centre, centre)) > 15 for p in pieces)
+
+
+def test_approach_cell_finds_a_safe_spot_near_a_frontier_by_a_wall():
+    f = find_frontiers(room_half_seen(), min_size=3)[0]      # frontier column 4, rows 1..8
+    cost = np.zeros((10, 10), dtype=np.int16)
+    cost[:, 3:5] = 99                                        # wall-side inflation covers it
+    assert goal_cell(f, cost, cost_threshold=50) is None
+    r, c = approach_cell(room_half_seen(), f, cost, radius_cells=3)
+    assert c <= 2 and cost[r, c] < 50                        # a free, low-cost cell nearby
+    assert approach_cell(room_half_seen(), f, cost, radius_cells=1) is None
