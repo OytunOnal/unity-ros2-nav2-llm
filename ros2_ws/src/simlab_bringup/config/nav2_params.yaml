@@ -171,7 +171,7 @@ controller_server:
         # The validator can be configured with additional parameters if needed.
         plugin: "mppi::DefaultOptimalTrajectoryValidator"
         collision_lookahead_time: 2.0  # Time to look ahead to check for collisions
-        consider_footprint: false  # Whether to consider the full robot's footprint (or circle) in trajectory validation collision checks
+        consider_footprint: true  # SIMLAB: check the robot polygon, not a circle, when validating trajectories
       critics:
         [
           "ConstraintCritic",
@@ -208,7 +208,7 @@ controller_server:
         cost_weight: 3.81
         near_collision_cost: 253
         critical_cost: 300.0
-        consider_footprint: false
+        consider_footprint: true  # SIMLAB: check the polygon, not a circle
         collision_cost: 1000000.0
         near_goal_distance: 1.0
         trajectory_point_step: 2
@@ -251,7 +251,10 @@ local_costmap:
       width: 3
       height: 3
       resolution: 0.05
-      robot_radius: 0.22
+      # SIMLAB: real TurtleBot3 Waffle outline instead of a 0.22 m circle (base box 0.266 m, 6.4 cm behind
+      # the wheel axis; wheels reach +-0.153 m). Lets Smac Hybrid-A* and MPPI use tight passages.
+      footprint: "[[-0.205, -0.155], [-0.205, 0.155], [0.077, 0.155], [0.077, -0.155]]"
+      footprint_padding: 0.01
       plugins: ["voxel_layer", "inflation_layer"]
       filters: ["keepout_filter"]
       keepout_filter:
@@ -303,7 +306,10 @@ global_costmap:
       publish_frequency: 1.0
       global_frame: map
       robot_base_frame: base_link
-      robot_radius: 0.22
+      # SIMLAB: real TurtleBot3 Waffle outline instead of a 0.22 m circle (base box 0.266 m, 6.4 cm behind
+      # the wheel axis; wheels reach +-0.153 m). Lets Smac Hybrid-A* and MPPI use tight passages.
+      footprint: "[[-0.205, -0.155], [-0.205, 0.155], [0.077, 0.155], [0.077, -0.155]]"
+      footprint_padding: 0.01
       resolution: 0.05
       track_unknown_space: true
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
@@ -399,11 +405,42 @@ planner_server:
     costmap_update_timeout: 1.0
     introspection_mode: "disabled"
     GridBased:
-      plugin: "nav2_navfn_planner::NavfnPlanner"
-      tolerance: 0.5
-      use_astar: false
-      max_cycles_factor: 4
+      # SIMLAB: footprint-aware planner (SE2: x, y and heading) instead of NavFn, which plans for a point
+      # inside a circle. State Lattice with differential-drive primitives (Nav2's sample set: 5 cm grid,
+      # 16 headings, 0.5 m turning radius, includes turning in place) fits this robot. Hybrid-A* was tried
+      # first: it cannot turn in place, and in this apartment it failed 9 of 24 goals at doorways.
+      plugin: "nav2_smac_planner::SmacPlannerLattice"
+      lattice_filepath: "/opt/ros/lyrical/share/nav2_smac_planner/sample_primitives/5cm_resolution/0.5m_turning_radius/diff/output.json"
       allow_unknown: true
+      tolerance: 0.25
+      max_iterations: 1000000
+      max_on_approach_iterations: 1000
+      max_planning_time: 5.0
+      analytic_expansion_ratio: 3.5
+      analytic_expansion_max_length: 3.0
+      analytic_expansion_max_cost: 200.0
+      analytic_expansion_max_cost_override: false
+      downsample_obstacle_heuristic: true
+      use_quadratic_cost_penalty: false
+      reverse_penalty: 2.0
+      change_penalty: 0.05
+      non_straight_penalty: 1.05
+      cost_penalty: 2.0
+      rotation_penalty: 5.0
+      retrospective_penalty: 0.015
+      lookup_table_size: 20.0
+      cache_obstacle_heuristic: false
+      allow_reverse_expansion: false
+      coarse_search_resolution: 1
+      goal_heading_mode: "DEFAULT"
+      smooth_path: true
+      smoother:
+        max_iterations: 1000
+        w_smooth: 0.3
+        w_data: 0.2
+        tolerance: 1.0e-10
+        do_refinement: true
+        refinement_num: 2
 
 smoother_server:
   ros__parameters:

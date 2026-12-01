@@ -266,8 +266,12 @@ class Explorer(Node):
             self.save_map()
         if self.return_to_start and self.start is not None:
             self.get_logger().info(f'Returning to the start {self.fmt(self.start)}.')
+            # Arrive facing the way we drive: a fixed final heading makes planners that avoid
+            # turning in place (State Lattice) loop around the start to line up.
+            robot = self.robot_xy() or self.start
+            yaw = math.atan2(self.start[1] - robot[1], self.start[0] - robot[0])
             goal = NavigateToPose.Goal()
-            goal.pose = self.pose(self.start, 0.0)
+            goal.pose = self.pose(self.start, yaw)
             self.nav.send_goal_async(goal)
 
     def save_map(self):
