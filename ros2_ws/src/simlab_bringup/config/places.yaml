@@ -27,8 +27,8 @@ places:
 - id: tv
   description: the television on its stand
   room: living room
-  x: 4.142
-  y: 5.465
+  x: 4.05
+  y: 5.53
   yaw: -1.571
 - id: coffee_table
   description: the coffee table between the sofa and the TV
@@ -45,9 +45,9 @@ places:
 - id: armchair
   description: the armchair
   room: living room
-  x: 2.05
-  y: 5.77
-  yaw: 0.0
+  x: 3.83
+  y: 5.67
+  yaw: 3.142
 - id: bookcase
   description: the bookcase / bookshelf
   room: living room

@@ -20,7 +20,7 @@ FURNITURE_PLACES = {
     'Stove': ('stove', 'the stove / cooker / oven'),
     'Sink': ('sink', 'the kitchen sink'),
     'Dining table': ('dining_table', 'the dining table with chairs, in the kitchen'),
-    'TV': ('tv', 'the television on its stand'),
+    'TV stand': ('tv', 'the television on its stand'),   # the stand sticks out past the TV
     'Sofa': ('sofa', 'the sofa / couch, facing the TV'),
     'Armchair': ('armchair', 'the armchair'),
     'Coffee table': ('coffee_table', 'the coffee table between the sofa and the TV'),
@@ -67,6 +67,7 @@ class OccupancyMap:
         self.free = pixels > 250
         self.occupied = pixels < 50
         self.clearance = distance_to(self.occupied) * self.resolution
+        self.reachable: Optional[np.ndarray] = None    # set by restrict_to_reachable()
 
     def cell(self, x: float, y: float):
         c = int((x - self.origin[0]) / self.resolution)
@@ -77,7 +78,33 @@ class OccupancyMap:
 
     def can_stand(self, x: float, y: float, min_clearance: float) -> bool:
         rc = self.cell(x, y)
-        return rc is not None and bool(self.free[rc]) and self.clearance[rc] >= min_clearance
+        return (rc is not None and bool(self.free[rc]) and self.clearance[rc] >= min_clearance
+                and (self.reachable is None or bool(self.reachable[rc])))
+
+    def restrict_to_reachable(self, start: tuple, path_clearance: float) -> int:
+        """
+        Only accept cells the robot can drive to from `start`.
+
+        The route may not pass closer than `path_clearance` to an obstacle, so every corridor on
+        it is at least twice that wide. Returns how many cells are reachable.
+        """
+        ok = self.free & (self.clearance >= path_clearance)
+        first = self.cell(*start)
+        reach = np.zeros_like(ok)
+        if first is None or not ok[first]:
+            self.reachable = reach
+            return 0
+        reach[first] = True
+        stack = [first]
+        rows, cols = ok.shape
+        while stack:
+            r, c = stack.pop()
+            for n in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                if 0 <= n[0] < rows and 0 <= n[1] < cols and ok[n] and not reach[n]:
+                    reach[n] = True
+                    stack.append(n)
+        self.reachable = reach
+        return int(reach.sum())
 
 
 def read_pgm(path: str) -> np.ndarray:
@@ -155,16 +182,25 @@ def room_pose(room: str, furniture: list, grid: OccupancyMap, min_clearance: flo
     for x in np.arange(x0, x1, grid.resolution * 2):
         for y in np.arange(y0, y1, grid.resolution * 2):
             rc = grid.cell(x, y)
-            if rc is not None and grid.free[rc] and grid.clearance[rc] > best_clear:
+            if grid.can_stand(x, y, min_clearance) and grid.clearance[rc] > best_clear:
                 best, best_clear = (float(x), float(y), 0.0), grid.clearance[rc]
     return best
 
 
 def build_places(furniture_json: str, map_yaml: str, standoff: float = 0.40,
-                 min_clearance: float = 0.30) -> tuple:
+                 min_clearance: float = 0.30, path_clearance: float = 0.25,
+                 start: tuple = (0.0, 0.0)) -> tuple:
+    """
+    Return (places, missing).
+
+    Every place is at least `min_clearance` from obstacles and reachable from `start` along
+    a corridor at least 2 * `path_clearance` wide (the robot is 0.31 m wide, so 0.5 m). The
+    reachability check keeps goals out of pockets the robot cannot drive into.
+    """
     with open(furniture_json, encoding='utf-8') as f:
         furniture = json.load(f)['furniture']
     grid = OccupancyMap(map_yaml)
+    grid.restrict_to_reachable(start, path_clearance)
     places, missing = [], []
     for item in furniture:
         if item['name'] not in FURNITURE_PLACES:

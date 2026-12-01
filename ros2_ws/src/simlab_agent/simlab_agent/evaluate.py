@@ -6,6 +6,11 @@ Evaluate the command interpreter against eval/commands.yaml.
 
 "understanding" only asks the LLM (no robot): did it pick an accepted place for each command?
 It writes one JSON line per command and a Markdown table per category, so models can be compared.
+
+    ros2 run simlab_agent evaluate navigation --out <repo>/eval/results --label circle
+
+"navigation" skips the LLM: it drives to every place in places.yaml in turn (a tour) and records
+Nav2's result, the time and the number of recoveries, to compare navigation settings.
 """
 import argparse
 from collections import defaultdict
@@ -83,10 +88,90 @@ def markdown_report(rows: list, model: str) -> str:
     return '\n'.join(lines) + '\n'
 
 
+def navigation(args) -> str:
+    import math
+    import time
+
+    from action_msgs.msg import GoalStatus
+    from geometry_msgs.msg import PoseStamped
+    from nav2_msgs.action import NavigateToPose
+    import rclpy
+    from rclpy.action import ActionClient
+
+    names = {GoalStatus.STATUS_SUCCEEDED: 'succeeded', GoalStatus.STATUS_ABORTED: 'aborted',
+             GoalStatus.STATUS_CANCELED: 'canceled'}
+    places = load_places(args.places or default_places_file())
+    if args.only:
+        places = [p for p in places if p.id in args.only.split(',')]
+    stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
+    os.makedirs(args.out, exist_ok=True)
+    jsonl = os.path.join(args.out, f'navigation-{args.label}-{stamp}.jsonl')
+
+    rclpy.init()
+    node = rclpy.create_node('simlab_nav_eval')
+    nav = ActionClient(node, NavigateToPose, 'navigate_to_pose')
+    if not nav.wait_for_server(timeout_sec=20.0):
+        raise SystemExit('Nav2 is not running')
+    rows = []
+    with open(jsonl, 'w', encoding='utf-8') as out:
+        for p in places:
+            goal = NavigateToPose.Goal()
+            goal.pose = PoseStamped()
+            goal.pose.header.frame_id = 'map'
+            goal.pose.header.stamp = node.get_clock().now().to_msg()
+            goal.pose.pose.position.x, goal.pose.pose.position.y = p.x, p.y
+            goal.pose.pose.orientation.z = math.sin(p.yaw / 2)
+            goal.pose.pose.orientation.w = math.cos(p.yaw / 2)
+            recoveries = [0]
+
+            def on_feedback(fb, r=recoveries):
+                r[0] = max(r[0], fb.feedback.number_of_recoveries)
+
+            t0 = time.monotonic()
+            sent = nav.send_goal_async(goal, feedback_callback=on_feedback)
+            rclpy.spin_until_future_complete(node, sent, timeout_sec=10.0)
+            handle = sent.result()
+            status = 'rejected'
+            if handle is not None and handle.accepted:
+                done = handle.get_result_async()
+                rclpy.spin_until_future_complete(node, done, timeout_sec=args.timeout)
+                result = done.result() if done.done() else None
+                if result is not None:
+                    status = names.get(result.status, str(result.status))
+                else:
+                    cancel = handle.cancel_goal_async()
+                    rclpy.spin_until_future_complete(node, cancel, timeout_sec=5.0)
+                    status = 'timeout'
+            row = {'place': p.id, 'status': status, 'ok': status == 'succeeded',
+                   'drive_s': round(time.monotonic() - t0, 1), 'recoveries': recoveries[0]}
+            rows.append(row)
+            out.write(json.dumps(row) + '\n')
+            print(f"{'ok ' if row['ok'] else 'BAD'} {p.id:14s} {status:10s} "
+                  f"{row['drive_s']:6.1f} s  recoveries {row['recoveries']}", flush=True)
+    node.destroy_node()
+    rclpy.try_shutdown()
+
+    ok = [r for r in rows if r['ok']]
+    times = sorted(r['drive_s'] for r in ok)
+    report = (f'# Navigation tour: {args.label}\n\n{datetime.date.today()}, {len(rows)} goals\n\n'
+              '| Reached | Median time | Recoveries |\n|---|---|---|\n'
+              f'| {len(ok)} / {len(rows)} | {times[len(times) // 2] if times else 0:.0f} s | '
+              f"{sum(r['recoveries'] for r in rows)} |\n\n"
+              f"Failed: {', '.join(r['place'] for r in rows if not r['ok']) or 'none'}\n")
+    md = jsonl.replace('.jsonl', '.md')
+    with open(md, 'w', encoding='utf-8') as f:
+        f.write(report)
+    print('\n' + report)
+    return md
+
+
 def main():
     p = argparse.ArgumentParser(description='Evaluate the command interpreter.')
-    p.add_argument('mode', choices=['understanding'])
-    p.add_argument('--commands', required=True, help='eval/commands.yaml')
+    p.add_argument('mode', choices=['understanding', 'navigation'])
+    p.add_argument('--commands', default='', help='eval/commands.yaml (understanding)')
+    p.add_argument('--label', default='run', help='name of the setting under test (navigation)')
+    p.add_argument('--only', default='', help='comma-separated place ids (navigation)')
+    p.add_argument('--timeout', type=float, default=150.0, help='seconds per goal (navigation)')
     p.add_argument('--out', required=True, help='folder for results')
     p.add_argument('--places', default='')
     p.add_argument('--backend', choices=['ollama', 'openai'], default='ollama')
@@ -95,7 +180,12 @@ def main():
     p.add_argument('--base-url', default='')
     p.add_argument('--api-key-env', default='LLM_API_KEY')
     args = p.parse_args()
-    understanding(args)
+    if args.mode == 'navigation':
+        navigation(args)
+    else:
+        if not args.commands:
+            p.error('--commands is required for understanding')
+        understanding(args)
 
 
 if __name__ == '__main__':

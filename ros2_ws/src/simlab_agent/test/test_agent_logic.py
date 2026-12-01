@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 from simlab_agent.llm import answer_schema, build_system_prompt, parse_answer
-from simlab_agent.places import approach_pose, distance_to, Place
+from simlab_agent.places import approach_pose, distance_to, OccupancyMap, Place
 
 PLACES = [Place('fridge', 'the fridge', 'kitchen', 1.0, 2.0, 0.0),
           Place('bed', 'the bed', 'bedroom', 3.0, 1.0, 1.57)]
@@ -58,3 +58,30 @@ def test_distance_to_counts_cells():
     mask[0, 0] = True
     d = distance_to(mask)
     assert d[0, 0] == 0 and d[0, 4] == 4 and math.isclose(d[1, 1], math.sqrt(2))
+
+
+def two_rooms(gap_cells: int) -> OccupancyMap:
+    """Two 2 m rooms side by side (10 cm cells), joined by a doorway `gap_cells` wide."""
+    grid = OccupancyMap.__new__(OccupancyMap)
+    grid.resolution, grid.origin, grid.reachable = 0.1, (0.0, 0.0), None
+    occupied = np.zeros((22, 43), dtype=bool)
+    occupied[[0, -1], :] = True
+    occupied[:, [0, 21, -1]] = True
+    mid = 11 - gap_cells // 2
+    occupied[mid:mid + gap_cells, 21] = False
+    grid.occupied, grid.free = occupied, ~occupied
+    grid.clearance = distance_to(occupied) * grid.resolution
+    return grid
+
+
+def test_restrict_to_reachable_blocks_rooms_behind_a_narrow_door():
+    grid = two_rooms(gap_cells=4)                       # 0.4 m door
+    grid.restrict_to_reachable((1.0, 1.1), path_clearance=0.25)
+    assert grid.can_stand(1.0, 1.1, 0.3)                # the start room
+    assert not grid.can_stand(3.2, 1.1, 0.3)            # the room behind the door
+
+
+def test_restrict_to_reachable_lets_the_robot_through_a_wide_door():
+    grid = two_rooms(gap_cells=8)                       # 0.8 m door
+    grid.restrict_to_reachable((1.0, 1.1), path_clearance=0.25)
+    assert grid.can_stand(3.2, 1.1, 0.3)
