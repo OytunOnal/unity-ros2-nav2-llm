@@ -1,28 +1,28 @@
-# Unity (generated, rebuilt on open)
-unity/[Ll]ibrary/
-unity/[Tt]emp/
-unity/[Oo]bj/
-unity/[Bb]uild/
-unity/[Bb]uilds/
-unity/[Ll]ogs/
-unity/[Uu]ser[Ss]ettings/
-unity/[Mm]emoryCaptures/
-unity/[Rr]ecordings/
-unity/ProfilerCaptures/
-unity/*.csproj
-unity/*.sln
-unity/*.slnx
-unity/*.suo
-unity/*.user
-unity/*.pidb
-unity/*.booproj
-unity/*.unityproj
-unity/.vs/
-unity/.vscode/
-unity/.idea/
-unity/crashlytics-buildid.txt
-unity/*.apk
-unity/*.aab
+# Unity (generated, rebuilt on open). The Unity project is the repo root.
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/ProfilerCaptures/
+/*.csproj
+/*.sln
+/*.slnx
+/*.suo
+/*.user
+/*.pidb
+/*.booproj
+/*.unityproj
+/.vs/
+/.vscode/
+/.idea/
+/crashlytics-buildid.txt
+/*.apk
+/*.aab
 
 # ROS 2 workspace (built in WSL)
 ros2_ws/build/

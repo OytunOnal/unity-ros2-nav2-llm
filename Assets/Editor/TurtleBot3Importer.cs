@@ -83,21 +83,67 @@ public static class TurtleBot3Importer
         Debug.Log("[TurtleBot3Importer] Fixes applied.");
     }
 
-    // The importer creates Built-in "Standard" materials, which render pink in URP.
+    // Built-in "Standard" materials render pink in URP. Two kinds show up:
+    //  - standalone .mat files the URDF importer writes: switch their shader in place.
+    //  - materials embedded in a mesh file (r200.dae): editing those does not stick, the next reimport
+    //    (e.g. a fresh Library) restores them. Extract each one to a URP .mat next to the mesh, remap the
+    //    model importer to it (stored in the .meta, so it survives reimports) and point the renderers at it.
     static void FixMaterials(GameObject robot)
     {
         var lit = Shader.Find("Universal Render Pipeline/Lit");
+        var touchedModels = new System.Collections.Generic.HashSet<string>();
+
         foreach (var renderer in robot.GetComponentsInChildren<MeshRenderer>(true))
-        foreach (var m in renderer.sharedMaterials)
         {
-            if (m == null || m.shader.name != "Standard") continue;
-            var color = m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white;
-            var texture = m.HasProperty("_MainTex") ? m.GetTexture("_MainTex") : null;
-            m.shader = lit;
-            m.SetColor("_BaseColor", color);
-            if (texture != null) m.SetTexture("_BaseMap", texture);
-            EditorUtility.SetDirty(m);
+            var materials = renderer.sharedMaterials;
+            bool changed = false;
+            for (int i = 0; i < materials.Length; i++)
+            {
+                var m = materials[i];
+                if (m == null || m.shader.name != "Standard") continue;
+
+                var path = AssetDatabase.GetAssetPath(m);
+                if (path.EndsWith(".mat"))
+                {
+                    ConvertToUrp(m, m, lit);
+                    EditorUtility.SetDirty(m);
+                    continue;
+                }
+
+                // Embedded in a model file: extract and remap.
+                var extractedPath = $"{Path.GetDirectoryName(path)}/{Path.GetFileNameWithoutExtension(path)}_{m.name}.mat"
+                    .Replace('\\', '/');
+                var extracted = AssetDatabase.LoadAssetAtPath<Material>(extractedPath);
+                if (extracted == null)
+                {
+                    extracted = new Material(lit) { name = m.name };
+                    ConvertToUrp(m, extracted, lit);
+                    AssetDatabase.CreateAsset(extracted, extractedPath);
+                }
+
+                if (AssetImporter.GetAtPath(path) is ModelImporter model)
+                {
+                    model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), m.name), extracted);
+                    touchedModels.Add(path);
+                }
+
+                materials[i] = extracted;
+                changed = true;
+            }
+            if (changed) renderer.sharedMaterials = materials;
         }
+
+        foreach (var path in touchedModels)
+            AssetImporter.GetAtPath(path).SaveAndReimport();
+    }
+
+    static void ConvertToUrp(Material source, Material target, Shader lit)
+    {
+        var color = source.HasProperty("_Color") ? source.GetColor("_Color") : Color.white;
+        var texture = source.HasProperty("_MainTex") ? source.GetTexture("_MainTex") : null;
+        target.shader = lit;
+        target.SetColor("_BaseColor", color);
+        if (texture != null) target.SetTexture("_BaseMap", texture);
     }
 
     // Links without <inertial> get 1 kg and, with no collider, an automatic inertia of 1 kg*m^2 per axis.

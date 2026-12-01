@@ -40,10 +40,13 @@ The SLAM map of the test room (5 x 5 m, two boxes and a pillar):
 
 ## Layout
 
+The repo root is the Unity project.
+
 ```
-unity/                         Unity project (scene: Assets/Scenes/Room.unity)
-  Assets/Scripts/              drive, lidar, odometry, ROS clock
-  Assets/Editor/               SimLab > Import TurtleBot3 (import + fixes, see below)
+Assets/Scenes/Room.unity       the test room
+Assets/Scripts/                drive, lidar, odometry, ROS clock
+Assets/Editor/                 SimLab > Import TurtleBot3 (import + fixes, see below)
+Assets/URDF/                   TurtleBot3 Waffle URDF and meshes (from nav2_minimal_tb3_sim)
 ros2_ws/src/simlab_bringup/    launch files, rviz config, saved map, Nav2 params
 docs/
 ```
@@ -65,7 +68,7 @@ Then, in this order:
 
 ```bash
 ros2 launch simlab_bringup sim_bridge.launch.py   # TCP bridge, robot_state_publisher, rviz2
-# press Play in Unity (Room scene)
+# open the repo root in Unity 6.3, scene Assets/Scenes/Room.unity, press Play
 ros2 launch simlab_bringup navigation.launch.py   # Nav2 on the saved map
 ```
 
@@ -79,6 +82,7 @@ These are the issues that came up and how they were fixed:
 | Symptom | Cause | Fix |
 |---|---|---|
 | Robot nose-dives, then cannot turn | Frame-only URDF links (camera frames, IMU) have no inertial data; the importer gives each 1 kg and 1 kg*m^2 | Tiny mass and inertia for those links |
+| Camera turns pink after a reimport | Its materials are embedded in `r200.dae`; edits to embedded materials are lost on reimport | Extract them to URP `.mat` files and remap the model importer |
 | Base drags on the floor | Caster colliders end up about 2 cm above the ground | Frictionless sphere casters level with the wheels |
 | Wheels never reach their target speed | Articulation solver too coarse at 0.02 s | Fixed timestep 0.01 s, more solver iterations |
 | Odometry drifts while standing still | A sleeping articulation keeps reporting its last joint velocity | Integrate wheel angle changes, like an encoder |
