@@ -1,0 +1,117 @@
+frame: map
+places:
+- id: fridge
+  description: the fridge (refrigerator)
+  room: kitchen
+  x: -1.0
+  y: 5.458
+  yaw: 1.571
+- id: stove
+  description: the stove / cooker / oven
+  room: kitchen
+  x: -0.13
+  y: 5.14
+  yaw: 1.571
+- id: sink
+  description: the kitchen sink
+  room: kitchen
+  x: 0.74
+  y: 5.14
+  yaw: 1.571
+- id: dining_table
+  description: the dining table with chairs, in the kitchen
+  room: kitchen
+  x: -0.047
+  y: 4.741
+  yaw: -1.571
+- id: tv
+  description: the television on its stand
+  room: living room
+  x: 4.142
+  y: 5.465
+  yaw: -1.571
+- id: coffee_table
+  description: the coffee table between the sofa and the TV
+  room: living room
+  x: 2.86
+  y: 5.382
+  yaw: -1.571
+- id: sofa
+  description: the sofa / couch, facing the TV
+  room: living room
+  x: 2.812
+  y: 5.289
+  yaw: 3.142
+- id: armchair
+  description: the armchair
+  room: living room
+  x: 2.05
+  y: 5.77
+  yaw: 0.0
+- id: bookcase
+  description: the bookcase / bookshelf
+  room: living room
+  x: 1.96
+  y: 2.45
+  yaw: -1.571
+- id: bed
+  description: the bed
+  room: bedroom
+  x: 3.295
+  y: 0.121
+  yaw: -1.571
+- id: nightstand
+  description: the nightstand / bedside table
+  room: bedroom
+  x: 3.583
+  y: 0.084
+  yaw: 0.0
+- id: wardrobe
+  description: the wardrobe / closet
+  room: bedroom
+  x: 3.53
+  y: 1.03
+  yaw: 0.0
+- id: front_door
+  description: the front door / entrance
+  room: hallway
+  x: -0.987
+  y: 0.014
+  yaw: 3.142
+- id: coat_rack
+  description: the coat rack
+  room: hallway
+  x: -1.073
+  y: -0.427
+  yaw: -1.571
+- id: hallway_bench
+  description: the bench in the hallway
+  room: hallway
+  x: -0.0
+  y: -0.63
+  yaw: -1.571
+- id: kitchen
+  description: the kitchen (fridge, stove, sink, dining table)
+  room: kitchen
+  x: -0.7
+  y: 4.959
+  yaw: 0.0
+- id: living_room
+  description: the living room / lounge (sofa, TV, armchair, coffee table, bookcase)
+  room: living room
+  x: 3.16
+  y: 2.65
+  yaw: 0.0
+- id: bedroom
+  description: the bedroom (bed, nightstand, wardrobe)
+  room: bedroom
+  x: 2.824
+  y: 0.679
+  yaw: 0.0
+- id: hallway
+  description: the hallway / entrance (front door, coat rack, bench); the robot starts
+    here
+  room: hallway
+  x: -0.013
+  y: 0.27
+  yaw: 0.0

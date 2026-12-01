@@ -1,0 +1,220 @@
+"""
+Named places the robot can be sent to, built from the furniture list and the saved map.
+
+The LLM only ever chooses one of these names; coordinates come from here, never from the model.
+A place is a pose in the map frame where the robot can stand: in front of a piece of furniture,
+facing it, or in the open middle of a room.
+"""
+from dataclasses import asdict, dataclass
+import json
+import math
+import os
+from typing import Optional
+
+import numpy as np
+import yaml
+
+# Furniture names in the Unity scene -> place id and how people talk about it.
+FURNITURE_PLACES = {
+    'Fridge': ('fridge', 'the fridge (refrigerator)'),
+    'Stove': ('stove', 'the stove / cooker / oven'),
+    'Sink': ('sink', 'the kitchen sink'),
+    'Dining table': ('dining_table', 'the dining table with chairs, in the kitchen'),
+    'TV': ('tv', 'the television on its stand'),
+    'Sofa': ('sofa', 'the sofa / couch, facing the TV'),
+    'Armchair': ('armchair', 'the armchair'),
+    'Coffee table': ('coffee_table', 'the coffee table between the sofa and the TV'),
+    'Bookcase': ('bookcase', 'the bookcase / bookshelf'),
+    'Bed': ('bed', 'the bed'),
+    'Nightstand': ('nightstand', 'the nightstand / bedside table'),
+    'Wardrobe': ('wardrobe', 'the wardrobe / closet'),
+    'Front door': ('front_door', 'the front door / entrance'),
+    'Coat rack': ('coat_rack', 'the coat rack'),
+    'Hallway bench': ('hallway_bench', 'the bench in the hallway'),
+}
+
+ROOM_DESCRIPTIONS = {
+    'kitchen': 'the kitchen (fridge, stove, sink, dining table)',
+    'living room': 'the living room / lounge (sofa, TV, armchair, coffee table, bookcase)',
+    'bedroom': 'the bedroom (bed, nightstand, wardrobe)',
+    'hallway': 'the hallway / entrance (front door, coat rack, bench); the robot starts here',
+}
+
+
+@dataclass
+class Place:
+    id: str  # noqa: A003  (the field name in places.yaml)
+    description: str
+    room: str
+    x: float
+    y: float
+    yaw: float
+
+
+class OccupancyMap:
+    """A saved nav2 map (yaml + pgm) with a clearance (distance to nearest obstacle) lookup."""
+
+    def __init__(self, yaml_path: str):
+        with open(yaml_path, encoding='utf-8') as f:
+            meta = yaml.safe_load(f)
+        image = os.path.join(os.path.dirname(yaml_path), meta['image'])
+        pixels = read_pgm(image)
+        self.resolution = float(meta['resolution'])
+        self.origin = (float(meta['origin'][0]), float(meta['origin'][1]))
+        # Image row 0 is the top (largest y); flip so row index grows with y.
+        pixels = np.flipud(pixels)
+        # map_saver's trinary images: 254 free, 0 occupied, 205 unknown.
+        self.free = pixels > 250
+        self.occupied = pixels < 50
+        self.clearance = distance_to(self.occupied) * self.resolution
+
+    def cell(self, x: float, y: float):
+        c = int((x - self.origin[0]) / self.resolution)
+        r = int((y - self.origin[1]) / self.resolution)
+        if 0 <= r < self.free.shape[0] and 0 <= c < self.free.shape[1]:
+            return r, c
+        return None
+
+    def can_stand(self, x: float, y: float, min_clearance: float) -> bool:
+        rc = self.cell(x, y)
+        return rc is not None and bool(self.free[rc]) and self.clearance[rc] >= min_clearance
+
+
+def read_pgm(path: str) -> np.ndarray:
+    data = open(path, 'rb').read()
+    parts = data.split(maxsplit=4)
+    width, height = int(parts[1]), int(parts[2])
+    return np.frombuffer(parts[4], dtype=np.uint8)[:width * height].reshape(height, width)
+
+
+def distance_to(mask: np.ndarray) -> np.ndarray:
+    """Distance in cells from each cell to the nearest True cell (simple two-pass chamfer)."""
+    inf = 1e9
+    d = np.where(mask, 0.0, inf)
+    rows, cols = d.shape
+    diag = math.sqrt(2.0)
+    for r in range(rows):
+        for c in range(cols):
+            if r > 0:
+                d[r, c] = min(d[r, c], d[r - 1, c] + 1)
+                if c > 0:
+                    d[r, c] = min(d[r, c], d[r - 1, c - 1] + diag)
+                if c < cols - 1:
+                    d[r, c] = min(d[r, c], d[r - 1, c + 1] + diag)
+            if c > 0:
+                d[r, c] = min(d[r, c], d[r, c - 1] + 1)
+    for r in range(rows - 1, -1, -1):
+        for c in range(cols - 1, -1, -1):
+            if r < rows - 1:
+                d[r, c] = min(d[r, c], d[r + 1, c] + 1)
+                if c > 0:
+                    d[r, c] = min(d[r, c], d[r + 1, c - 1] + diag)
+                if c < cols - 1:
+                    d[r, c] = min(d[r, c], d[r + 1, c + 1] + diag)
+            if c < cols - 1:
+                d[r, c] = min(d[r, c], d[r, c + 1] + 1)
+    return d
+
+
+def approach_pose(item: dict, grid: OccupancyMap, standoff: float, min_clearance: float):
+    """
+    Find where to stand to "be at" a piece of furniture.
+
+    Tries the side the furniture faces first, then the other three sides, each at `standoff`
+    meters from the footprint edge, sliding along that side if the middle is blocked. The robot
+    faces the furniture. Returns (x, y, yaw) or None.
+    """
+    (x0, y0), (x1, y1) = item['min'], item['max']
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    hx, hy = (x1 - x0) / 2, (y1 - y0) / 2
+    front = item['front_yaw']
+    sides = sorted([0.0, math.pi / 2, math.pi, -math.pi / 2],
+                   key=lambda a: abs(math.atan2(math.sin(a - front), math.cos(a - front))))
+    for side in sides:
+        nx, ny = round(math.cos(side)), round(math.sin(side))      # outward normal, axis aligned
+        half_along = hy if nx else hx
+        for offset in sorted(np.arange(-half_along, half_along + 1e-6, 0.1), key=abs):
+            px = cx + nx * (hx + standoff) + (0 if nx else offset)
+            py = cy + ny * (hy + standoff) + (offset if nx else 0)
+            if grid.can_stand(px, py, min_clearance):
+                yaw = math.atan2(-ny, -nx)                            # face the furniture
+                return px, py, yaw
+    return None
+
+
+def room_pose(room: str, furniture: list, grid: OccupancyMap, min_clearance: float):
+    """Return the most open free point in the area around a room's furniture."""
+    items = [f for f in furniture if f['room'] == room]
+    if not items:
+        return None
+    x0 = min(f['min'][0] for f in items) - 0.5
+    y0 = min(f['min'][1] for f in items) - 0.5
+    x1 = max(f['max'][0] for f in items) + 0.5
+    y1 = max(f['max'][1] for f in items) + 0.5
+    best, best_clear = None, min_clearance
+    for x in np.arange(x0, x1, grid.resolution * 2):
+        for y in np.arange(y0, y1, grid.resolution * 2):
+            rc = grid.cell(x, y)
+            if rc is not None and grid.free[rc] and grid.clearance[rc] > best_clear:
+                best, best_clear = (float(x), float(y), 0.0), grid.clearance[rc]
+    return best
+
+
+def build_places(furniture_json: str, map_yaml: str, standoff: float = 0.40,
+                 min_clearance: float = 0.30) -> tuple:
+    with open(furniture_json, encoding='utf-8') as f:
+        furniture = json.load(f)['furniture']
+    grid = OccupancyMap(map_yaml)
+    places, missing = [], []
+    for item in furniture:
+        if item['name'] not in FURNITURE_PLACES:
+            continue
+        pid, desc = FURNITURE_PLACES[item['name']]
+        pose = approach_pose(item, grid, standoff, min_clearance)
+        if pose is None:
+            missing.append(pid)
+            continue
+        places.append(Place(pid, desc, item['room'], *[round(float(v), 3) for v in pose]))
+    for room, desc in ROOM_DESCRIPTIONS.items():
+        pose = room_pose(room, furniture, grid, min_clearance)
+        if pose is None:
+            missing.append(room)
+            continue
+        place_id = room.replace(' ', '_')
+        places.append(Place(place_id, desc, room, *[round(float(v), 3) for v in pose]))
+    return places, missing
+
+
+def save_places(places: list, path: str) -> None:
+    with open(path, 'w', encoding='utf-8') as f:
+        yaml.safe_dump({'frame': 'map', 'places': [asdict(p) for p in places]}, f, sort_keys=False)
+
+
+def load_places(path: str) -> list:
+    with open(path, encoding='utf-8') as f:
+        return [Place(**p) for p in yaml.safe_load(f)['places']]
+
+
+def find(places: list, place_id: str) -> Optional[Place]:
+    return next((p for p in places if p.id == place_id), None)
+
+
+def main():
+    import argparse
+    parser = argparse.ArgumentParser(
+        description='Build places.yaml from furniture.json and a map.')
+    parser.add_argument('furniture_json')
+    parser.add_argument('map_yaml')
+    parser.add_argument('output_yaml')
+    args = parser.parse_args()
+    places, missing = build_places(args.furniture_json, args.map_yaml)
+    save_places(places, args.output_yaml)
+    for p in places:
+        print(f'{p.id:15s} {p.room:12s} x={p.x:6.2f} y={p.y:6.2f} '
+              f'yaw={math.degrees(p.yaw):6.0f}')
+    if missing:
+        print('No free spot found for:', ', '.join(missing))
+
+
+if __name__ == '__main__':
+    main()

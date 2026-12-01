@@ -1,0 +1,31 @@
+{
+  "frame": "map",
+  "note": "Exported from Unity by SimLab > Export Furniture for ROS. Axis-aligned footprints in meters.",
+  "furniture": [
+    {"name": "Fridge", "model": "kitchenFridge", "room": "kitchen", "solid": true, "min": [-1.400, 5.858], "max": [-0.540, 6.442], "height": 1.840, "front_yaw": -1.571},
+    {"name": "Stove", "model": "kitchenStove", "room": "kitchen", "solid": true, "min": [-0.530, 5.540], "max": [0.330, 6.440], "height": 0.900, "front_yaw": -1.571},
+    {"name": "Sink", "model": "kitchenSink", "room": "kitchen", "solid": true, "min": [0.340, 5.540], "max": [1.200, 6.440], "height": 0.980, "front_yaw": -1.571},
+    {"name": "Dining table", "model": "table", "room": "kitchen", "solid": true, "min": [-0.447, 2.659], "max": [0.447, 4.341], "height": 0.653, "front_yaw": -3.142},
+    {"name": "Dining chair 1", "model": "chair", "room": "kitchen", "solid": true, "min": [-0.880, 3.750], "max": [-0.480, 4.150], "height": 0.940, "front_yaw": 0.000},
+    {"name": "Dining chair 2", "model": "chair", "room": "kitchen", "solid": true, "min": [-0.880, 2.850], "max": [-0.480, 3.250], "height": 0.940, "front_yaw": 0.000},
+    {"name": "Dining chair 3", "model": "chair", "room": "kitchen", "solid": true, "min": [0.470, 3.750], "max": [0.870, 4.150], "height": 0.940, "front_yaw": -3.142},
+    {"name": "TV stand", "model": "cabinetTelevision", "room": "living room", "solid": true, "min": [3.850, 3.530], "max": [4.350, 5.130], "height": 0.620, "front_yaw": -3.142},
+    {"name": "TV", "model": "televisionModern", "room": "living room", "solid": true, "min": [4.042, 3.695], "max": [4.298, 5.065], "height": 0.910, "front_yaw": -3.142},
+    {"name": "Coffee table", "model": "tableCoffee", "room": "living room", "solid": true, "min": [2.460, 3.660], "max": [3.260, 4.982], "height": 0.460, "front_yaw": -3.142},
+    {"name": "Sofa", "model": "loungeSofa", "room": "living room", "solid": true, "min": [1.592, 3.389], "max": [2.412, 5.349], "height": 0.920, "front_yaw": 0.000},
+    {"name": "Armchair", "model": "loungeChair", "room": "living room", "solid": true, "min": [2.450, 5.570], "max": [3.430, 6.390], "height": 0.920, "front_yaw": -1.571},
+    {"name": "Bookcase", "model": "bookcaseOpen", "room": "living room", "solid": true, "min": [1.560, 1.550], "max": [2.360, 2.050], "height": 1.760, "front_yaw": 1.571},
+    {"name": "Floor lamp", "model": "lampRoundFloor", "room": "living room", "solid": true, "min": [1.774, 5.798], "max": [2.126, 6.102], "height": 1.720, "front_yaw": -3.142},
+    {"name": "Living room plant 1", "model": "pottedPlant", "room": "living room", "solid": true, "min": [3.859, 1.688], "max": [4.341, 2.112], "height": 1.308, "front_yaw": -3.142},
+    {"name": "Living room plant 2", "model": "pottedPlant", "room": "living room", "solid": true, "min": [3.859, 5.788], "max": [4.341, 6.212], "height": 1.308, "front_yaw": -3.142},
+    {"name": "Bed", "model": "bedSingle", "room": "bedroom", "solid": true, "min": [2.195, -1.421], "max": [4.445, -0.279], "height": 0.750, "front_yaw": -3.142},
+    {"name": "Nightstand", "model": "cabinetBedDrawer", "room": "bedroom", "solid": true, "min": [3.983, -0.216], "max": [4.417, 0.316], "height": 0.526, "front_yaw": -3.142},
+    {"name": "Wardrobe", "model": "bookcaseClosedDoors", "room": "bedroom", "solid": true, "min": [3.930, 0.630], "max": [4.430, 1.430], "height": 1.700, "front_yaw": -3.142},
+    {"name": "Bedroom lamp", "model": "lampRoundFloor", "room": "bedroom", "solid": true, "min": [1.624, -1.402], "max": [1.976, -1.098], "height": 1.720, "front_yaw": -3.142},
+    {"name": "Front door", "model": "doorwayFront", "room": "hallway", "solid": true, "min": [-1.613, -0.486], "max": [-1.387, 0.486], "height": 2.019, "front_yaw": 0.000},
+    {"name": "Doormat", "model": "rugDoormat", "room": "hallway", "solid": false, "min": [-1.387, -0.429], "max": [-0.913, 0.429], "height": 0.020, "front_yaw": 0.000},
+    {"name": "Coat rack", "model": "coatRackStanding", "room": "hallway", "solid": true, "min": [-1.373, -1.373], "max": [-0.827, -0.827], "height": 1.540, "front_yaw": -3.142},
+    {"name": "Hallway bench", "model": "bench", "room": "hallway", "solid": true, "min": [-0.400, -1.430], "max": [0.400, -1.030], "height": 0.940, "front_yaw": 1.571},
+    {"name": "Hallway plant", "model": "pottedPlant", "room": "hallway", "solid": true, "min": [0.909, 0.988], "max": [1.391, 1.412], "height": 1.308, "front_yaw": -3.142}
+  ]
+}
