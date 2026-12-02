@@ -1,0 +1,9 @@
+{"id": "h1", "category": "room", "text": "take me to the room with the TV", "expect": ["living_room"], "got": "living_room", "ok": true, "reason": "TV is in the living room", "llm_s": 0.9}
+{"id": "h2", "category": "room", "text": "go to the room with the coat rack", "expect": ["hallway"], "got": "hallway", "ok": true, "reason": "coat rack is in the hallway", "llm_s": 0.69}
+{"id": "h3", "category": "room", "text": "the room with the fridge, please", "expect": ["kitchen"], "got": "kitchen", "ok": true, "reason": "fridge is in the kitchen", "llm_s": 0.67}
+{"id": "h4", "category": "room", "text": "salona git", "expect": ["living_room"], "got": "living_room", "ok": true, "reason": "salona means living room", "llm_s": 0.67}
+{"id": "h5", "category": "relational", "text": "go to the cabinet next to the bed", "expect": ["nightstand"], "got": "nightstand", "ok": true, "reason": "cabinet next to bed is nightstand", "llm_s": 0.72}
+{"id": "h6", "category": "relational", "text": "go to the seat next to the plant", "expect": ["armchair"], "got": "armchair", "ok": true, "reason": "seat next to plant", "llm_s": 0.64}
+{"id": "h7", "category": "relational", "text": "go to the table next to the sofa", "expect": ["coffee_table"], "got": "dining_table", "ok": false, "reason": "table next to sofa", "llm_s": 0.68}
+{"id": "h8", "category": "relational", "text": "go to the small cabinet next to the wardrobe", "expect": ["nightstand"], "got": "unknown", "ok": false, "reason": "no such place", "llm_s": 0.6}
+{"id": "h9", "category": "unknown", "text": "go to the plant", "expect": ["unknown"], "got": "armchair", "ok": false, "reason": "plant is next to armchair", "llm_s": 0.69}

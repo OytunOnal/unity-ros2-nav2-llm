@@ -1,25 +1,25 @@
 frame: map
 places:
 - id: fridge
-  description: the fridge (refrigerator)
+  description: the fridge (refrigerator); next to the stove
   room: kitchen
   x: -1.0
   y: 5.458
   yaw: 1.571
 - id: stove
-  description: the stove / cooker / oven
+  description: the stove / cooker / oven; next to the fridge and the sink
   room: kitchen
   x: -0.13
   y: 5.14
   yaw: 1.571
 - id: sink
-  description: the kitchen sink
+  description: the kitchen sink; next to the stove
   room: kitchen
   x: 0.74
   y: 5.14
   yaw: 1.571
 - id: dining_table
-  description: the dining table with chairs, in the kitchen
+  description: the dining table with chairs, in the kitchen; next to a dining chair
   room: kitchen
   x: -0.047
   y: 4.741
@@ -31,19 +31,20 @@ places:
   y: 3.13
   yaw: 1.571
 - id: coffee_table
-  description: the coffee table between the sofa and the TV
+  description: the coffee table between the sofa and the TV; next to the sofa
   room: living room
   x: 2.86
   y: 3.26
   yaw: 1.571
 - id: sofa
-  description: the sofa / couch, facing the TV
+  description: the sofa / couch, facing the TV; next to the coffee table, the armchair
+    and the floor lamp
   room: living room
   x: 2.812
   y: 5.289
   yaw: 3.142
 - id: armchair
-  description: the armchair
+  description: the armchair; next to the sofa, the floor lamp and a potted plant
   room: living room
   x: 3.83
   y: 5.57
@@ -55,37 +56,38 @@ places:
   y: 2.45
   yaw: -1.571
 - id: bed
-  description: the bed
+  description: the bed; next to the nightstand and the floor lamp
   room: bedroom
   x: 3.295
   y: 0.121
   yaw: -1.571
 - id: nightstand
-  description: the nightstand / bedside table
+  description: the nightstand / bedside table; next to the bed and the wardrobe
   room: bedroom
   x: 3.583
   y: 0.084
   yaw: 0.0
 - id: wardrobe
-  description: the wardrobe / closet
+  description: the wardrobe / closet; next to the nightstand
   room: bedroom
   x: 3.53
   y: 1.03
   yaw: 0.0
 - id: front_door
-  description: the front door / entrance
+  description: the front door / entrance; next to the doormat and the coat rack
   room: hallway
   x: -0.987
   y: 0.014
   yaw: 3.142
 - id: coat_rack
-  description: the coat rack
+  description: the coat rack; next to the front door, the doormat and the hallway
+    bench
   room: hallway
   x: -1.073
   y: -0.427
   yaw: -1.571
 - id: hallway_bench
-  description: the bench in the hallway
+  description: the bench in the hallway; next to the coat rack
   room: hallway
   x: -0.0
   y: -0.63

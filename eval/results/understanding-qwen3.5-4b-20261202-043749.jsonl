@@ -1,0 +1,29 @@
+{"id": "d1", "category": "direct", "text": "go to the fridge", "expect": ["fridge"], "got": "fridge", "ok": true, "reason": "direct request for the fridge", "llm_s": 0.88}
+{"id": "d2", "category": "direct", "text": "take me to the bed", "expect": ["bed"], "got": "bed", "ok": true, "reason": "direct request for bed", "llm_s": 0.62}
+{"id": "d3", "category": "direct", "text": "drive to the front door", "expect": ["front_door"], "got": "front_door", "ok": true, "reason": "explicit destination", "llm_s": 0.57}
+{"id": "d4", "category": "direct", "text": "go to the bookcase", "expect": ["bookcase"], "got": "bookcase", "ok": true, "reason": "direct request for bookcase", "llm_s": 0.63}
+{"id": "s1", "category": "synonym", "text": "head over to the couch", "expect": ["sofa"], "got": "sofa", "ok": true, "reason": "couch is the sofa", "llm_s": 0.63}
+{"id": "s2", "category": "synonym", "text": "go to the closet", "expect": ["wardrobe"], "got": "wardrobe", "ok": true, "reason": "closet is a synonym for wardrobe", "llm_s": 0.68}
+{"id": "s3", "category": "synonym", "text": "move next to the bedside table", "expect": ["nightstand"], "got": "nightstand", "ok": true, "reason": "bedside table is nightstand", "llm_s": 0.67}
+{"id": "s4", "category": "synonym", "text": "go to the cooker", "expect": ["stove"], "got": "stove", "ok": true, "reason": "cooker is another name for stove", "llm_s": 0.68}
+{"id": "i1", "category": "intent", "text": "I'm thirsty, get me something cold", "expect": ["fridge"], "got": "fridge", "ok": true, "reason": "source of cold drinks", "llm_s": 0.65}
+{"id": "i2", "category": "intent", "text": "I want to watch the news", "expect": ["tv"], "got": "tv", "ok": true, "reason": "watching news", "llm_s": 0.58}
+{"id": "i3", "category": "intent", "text": "I need to wash these dishes", "expect": ["sink"], "got": "sink", "ok": true, "reason": "washing dishes happens at the sink", "llm_s": 0.64}
+{"id": "i4", "category": "intent", "text": "where can I hang my jacket?", "expect": ["coat_rack"], "got": "coat_rack", "ok": true, "reason": "jacket hanging spot", "llm_s": 0.64}
+{"id": "i5", "category": "intent", "text": "I'm tired, I want to lie down", "expect": ["bed", "bedroom"], "got": "bed", "ok": true, "reason": "user wants to lie down", "llm_s": 0.65}
+{"id": "r1", "category": "room", "text": "go to the kitchen", "expect": ["kitchen"], "got": "kitchen", "ok": true, "reason": "direct request for kitchen", "llm_s": 0.63}
+{"id": "r2", "category": "room", "text": "go to the room where I sleep", "expect": ["bedroom"], "got": "bedroom", "ok": true, "reason": "sleeping room", "llm_s": 0.6}
+{"id": "r3", "category": "room", "text": "head over to the room with the stove", "expect": ["kitchen"], "got": "kitchen", "ok": true, "reason": "stove is in the kitchen", "llm_s": 0.66}
+{"id": "r4", "category": "room", "text": "go to the lounge", "expect": ["living_room"], "got": "living_room", "ok": true, "reason": "lounge is another name for living room", "llm_s": 0.7}
+{"id": "l1", "category": "relational", "text": "go to the table between the sofa and the TV", "expect": ["coffee_table"], "got": "coffee_table", "ok": true, "reason": "matches description", "llm_s": 0.61}
+{"id": "l2", "category": "relational", "text": "go to the seat next to the floor lamp", "expect": ["armchair"], "got": "armchair", "ok": true, "reason": "seat next to floor lamp", "llm_s": 0.65}
+{"id": "l3", "category": "relational", "text": "go to the table where we eat", "expect": ["dining_table"], "got": "dining_table", "ok": true, "reason": "table for eating", "llm_s": 0.63}
+{"id": "u1", "category": "unknown", "text": "go to the garage", "expect": ["unknown"], "got": "unknown", "ok": true, "reason": "garage not in home", "llm_s": 0.64}
+{"id": "u2", "category": "unknown", "text": "take me to the bathroom", "expect": ["unknown"], "got": "unknown", "ok": true, "reason": "bathroom not in list", "llm_s": 0.63}
+{"id": "u3", "category": "unknown", "text": "dance for me", "expect": ["unknown"], "got": "unknown", "ok": true, "reason": "not a place", "llm_s": 0.6}
+{"id": "u4", "category": "unknown", "text": "what's the weather like?", "expect": ["unknown"], "got": "unknown", "ok": true, "reason": "weather is not a place", "llm_s": 0.64}
+{"id": "t1", "category": "turkish", "text": "buzdolabına git", "expect": ["fridge"], "got": "fridge", "ok": true, "reason": "direct request for fridge", "llm_s": 0.64}
+{"id": "t2", "category": "turkish", "text": "yatak odasına git", "expect": ["bedroom"], "got": "bedroom", "ok": true, "reason": "go to bedroom", "llm_s": 0.62}
+{"id": "t3", "category": "turkish", "text": "televizyon izlemek istiyorum", "expect": ["tv"], "got": "tv", "ok": true, "reason": "watching television", "llm_s": 0.6}
+{"id": "t4", "category": "turkish", "text": "kapıya git", "expect": ["front_door"], "got": "front_door", "ok": true, "reason": "go to door", "llm_s": 0.62}
+{"id": "t5", "category": "turkish", "text": "bodruma in", "expect": ["unknown"], "got": "unknown", "ok": true, "reason": "no place found", "llm_s": 0.6}

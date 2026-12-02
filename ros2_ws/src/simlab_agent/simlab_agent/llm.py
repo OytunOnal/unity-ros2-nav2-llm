@@ -21,6 +21,11 @@ SYSTEM_PROMPT = """You are the command interpreter of a small home robot.
 The user tells the robot where to go. Pick the ONE place from the list that best matches the
 user's goal. Use the place where the robot should end up: "bring me a drink from the fridge" ->
 fridge; "go to the room where I sleep" -> bedroom.
+When the user asks for a room, answer with the room, even when they name it by something in it:
+"the room with the wardrobe" -> bedroom, not wardrobe.
+To go next to, near or by something ("stand next to the sofa"), the place is that thing itself.
+A description may also say what stands next to a place: use it only when the user describes a place
+by its neighbor ("the chair beside the window"). Things named only as neighbors are not places.
 If no place fits (the place does not exist in this home, or the command is not about going
 somewhere), answer "unknown". Never invent a place.
 

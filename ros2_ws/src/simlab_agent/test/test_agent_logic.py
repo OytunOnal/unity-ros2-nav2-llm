@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 from simlab_agent.llm import answer_schema, build_system_prompt, parse_answer
-from simlab_agent.places import approach_pose, distance_to, OccupancyMap, Place
+from simlab_agent.places import approach_pose, distance_to, neighbors, OccupancyMap, Place
 
 PLACES = [Place('fridge', 'the fridge', 'kitchen', 1.0, 2.0, 0.0),
           Place('bed', 'the bed', 'bedroom', 3.0, 1.0, 1.57)]
@@ -102,3 +102,16 @@ def test_approach_pose_takes_the_most_open_side_when_the_front_is_blocked():
     item = {'min': [1.0, 0.6], 'max': [2.0, 1.0], 'front_yaw': -math.pi / 2}
     x, y, yaw = approach_pose(item, FakeGrid(), standoff=0.4, min_clearance=0.3)
     assert math.isclose(y, 1.4) and math.isclose(yaw, -math.pi / 2)
+
+
+def test_neighbors_names_what_stands_close_and_skips_what_sits_on_it():
+    def box(name, x0, y0, x1, y1, room='living room'):
+        return {'name': name, 'room': room, 'min': [x0, y0], 'max': [x1, y1]}
+    stand = box('TV stand', 0.0, 0.0, 1.0, 0.5)
+    furniture = [stand,
+                 box('TV', 0.2, 0.1, 0.8, 0.4),                  # on the stand: not a neighbor
+                 box('Living room plant 1', 1.2, 0.0, 1.5, 0.3),  # 0.2 m away
+                 box('Living room plant 2', 1.3, 0.2, 1.6, 0.5),  # same kind: named once
+                 box('Sofa', 3.0, 0.0, 4.0, 1.0),                # too far
+                 box('Bed', 0.0, 0.6, 1.0, 1.0, room='bedroom')]  # other room
+    assert neighbors(stand, furniture) == ['a potted plant']
