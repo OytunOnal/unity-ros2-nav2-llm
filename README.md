@@ -6,6 +6,7 @@
     <img src="https://img.shields.io/badge/ROS%202-Lyrical-2b8a80" alt="ROS 2 Lyrical">
     <img src="https://img.shields.io/badge/Nav2-1.5.2-2b8a80" alt="Nav2 1.5.2">
     <img src="https://img.shields.io/badge/LLM-qwen3.5%3A4b%20on%20Ollama-2b8a80" alt="LLM: qwen3.5:4b on Ollama">
+    <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache%202.0-2b8a80" alt="Licence: Apache 2.0"></a>
   </p>
   <p>
     <a href="#results">Results</a> ·
@@ -44,7 +45,7 @@ December 2026, coming from game development in Unity and moving into robotics si
 - [Run it](#run-it)
 - [What is where](#what-is-where)
 - [What I learned](#what-i-learned)
-- [Credits](#credits)
+- [Credits and licence](#credits-and-licence)
 
 </details>
 
@@ -70,10 +71,10 @@ it has seen until nothing is left.
 | Where it stops, measured in Unity | median 3.8 cm from the goal |
 | How well it knows where it is, measured in Unity | median 3.2 cm off |
 
-The test set started at 27 of 29. Fixing its two misses got it to 29, but nine new commands, written down
-before the fix, came in at 6 of 9: asking for a room by what is in it now works, while places described by
-what stands next to them work half the time. The first full navigation tour reached 16 of 19 places. Every
-number, and the file it comes from, is in [MEASUREMENTS.md](docs/MEASUREMENTS.md).
+The test set started at 27 of 29. Fixing its two misses took it to 29, but the nine commands written
+before the fix scored 6: asking for a room by what is in it now works, places described by what stands next
+to them work half the time. The first navigation tour reached 16 of 19. Every number, with the file it comes
+from, is in [MEASUREMENTS.md](docs/MEASUREMENTS.md).
 
 ## How it works
 
@@ -87,7 +88,6 @@ flowchart LR
   subgraph UNITY["Unity 6.3 · the world"]
     ROBOT["<b>TurtleBot3 Waffle</b><br/>physics, lidar, wheel encoders"]
     CHAT["<b>Chat panel</b>"]
-    TRUTH["true position<br/>for the evaluations only"]
   end
   subgraph ROS["ROS 2 Lyrical in WSL2 · the robot"]
     NAV["<b>Nav2</b><br/>localize, plan, drive"]
@@ -125,9 +125,8 @@ one, on the robot's own map, where it has room to stand and turn.
 ## Making ROS agree with Unity
 
 The first tours worked, but the robot weaved in open rooms, froze next to chairs and changed its route
-halfway. I measured each step against Unity's ground truth, from the physics up. The first cause was the
-wheels slipping 3% on the floor. That bent the map, the bent map threw off the robot's sense of where it
-was, and the rest followed.
+halfway. Measuring each step against Unity's ground truth led back to the wheels: they slipped 3% on the
+floor, which bent the map, which threw off the robot's sense of where it was.
 
 <p align="center">
   <img src="docs/map_overlay_before_after.png" alt="ROS's map drawn over the Unity scene: before the fix the red obstacle cells stick out past the furniture, after it they sit on the edges" width="880">
@@ -179,24 +178,23 @@ The repo root is the Unity project.
 | `ros2_ws/src/frontier_explorer/` | autonomous mapping, because `explore_lite` is not available for Lyrical |
 | `eval/` | test commands, map comparison, results |
 
-Built with Unity 6000.3.29f1 (URP), ROS-TCP-Connector v0.7.1, URDF-Importer v0.5.2, ROS 2 Lyrical Luth,
-Nav2 1.5.2. Any OpenAI-compatible endpoint can replace Ollama.
+Unity 6000.3.29f1 with URP, ROS-TCP-Connector v0.7.1 and URDF-Importer v0.5.2. Any OpenAI-compatible
+endpoint can replace Ollama.
 
 ## What I learned
 
-1. **The simulator is a measuring tool too.** Knowing the true position turns "it seems to drift" into
-   "odometry is 3.4% long".
-2. **The cause is often two steps before the symptom.** The weaving, the freezing and the route changes all
-   looked like navigation problems. The first cause was friction in the physics engine.
-3. **Defaults are made for real robots.** AMCL expects a noisy lidar and slipping wheels. Tuned for the
-   clean simulated lidar, its error halved.
-4. **Check what actually ran.** Two of my test runs used the previous day's files from `install/`. Each run's
-   log now shows which planner and controller it loaded.
-5. **Keep some test commands away from the fix.** Fixing the test set's two misses took it to 29 of 29. Nine
-   new commands, written before the fix, scored 6 of 9. Without them, 29 of 29 would have been the story.
+1. **The simulator is a measuring tool too.** Knowing the true position turns "it seems to drift" into a
+   number you can fix.
+2. **The cause is often two steps before the symptom.** What looked like navigation problems started in the
+   physics engine.
+3. **Defaults are made for real robots.** A clean simulated sensor needs its own tuning.
+4. **Check what actually ran.** Two of my test runs used the previous day's files without saying so.
+5. **Keep some test commands away from the fix.** Without them, 29 of 29 would have been the whole story.
 
-## Credits
+## Credits and licence
+
+The code and documents in this repository are under the [Apache License 2.0](LICENSE).
 
 Furniture: [Furniture Kit](https://kenney.nl/assets/furniture-kit) by Kenney, CC0. TurtleBot3 URDF and
-meshes from `nav2_minimal_tb3_sim` (Apache 2.0). Speed limits from the
+meshes from `nav2_minimal_tb3_sim`, Apache 2.0. Speed limits from the
 [ROBOTIS TurtleBot3 specifications](https://emanual.robotis.com/docs/en/platform/turtlebot3/features/).
