@@ -1,0 +1,5 @@
+{"place": "tv", "status": "succeeded", "ok": true, "drive_s": 35.0, "recoveries": 0, "true_dist_m": 0.077, "loc_err_m": 0.051, "loc_err_max_m": 0.223}
+{"place": "coffee_table", "status": "succeeded", "ok": true, "drive_s": 26.4, "recoveries": 0, "true_dist_m": 0.042, "loc_err_m": 0.038, "loc_err_max_m": 0.152}
+{"place": "armchair", "status": "succeeded", "ok": true, "drive_s": 26.8, "recoveries": 0, "true_dist_m": 0.068, "loc_err_m": 0.052, "loc_err_max_m": 0.196}
+{"place": "bookcase", "status": "succeeded", "ok": true, "drive_s": 21.9, "recoveries": 0, "true_dist_m": 0.035, "loc_err_m": 0.04, "loc_err_max_m": 0.177}
+{"place": "front_door", "status": "succeeded", "ok": true, "drive_s": 37.3, "recoveries": 0, "true_dist_m": 0.045, "loc_err_m": 0.013, "loc_err_max_m": 0.181}

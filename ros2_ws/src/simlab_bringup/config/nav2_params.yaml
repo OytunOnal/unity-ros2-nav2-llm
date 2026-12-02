@@ -128,7 +128,9 @@ controller_server:
     general_goal_checker:
       stateful: true
       plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.25
+      # SIMLAB: 0.10 (default 0.25). Goals sit 0.30 m from obstacles; stopping up to 25 cm short left the
+      # robot pressed against the TV stand or a plant, and the next goal could not start (START_OCCUPIED).
+      xy_goal_tolerance: 0.10
       yaw_goal_tolerance: 0.25
       path_length_tolerance: 1.0
     PathHandler:
