@@ -53,17 +53,23 @@ with this 4B model. These nine are now spent as a check: a further fix needs new
 
 ## 2. End to end: command in, robot at the place
 
-24 commands sent one after another through the agent, the same path as typing in the chat panel. This is
-the run in the README video, recorded before the understanding fix above. File:
-`end-to-end-qwen3.5-4b-20261202.jsonl`.
+The 24 commands from the README video, in [`eval/commands_demo.yaml`](../eval/commands_demo.yaml), sent one
+after another through the agent and Nav2, with the prompt after the understanding fix. A row counts only if
+the model chose the right place and the robot really ended up within 0.25 m of it in Unity, or, for a
+command that names no place in the home, did not move.
+`ros2 run simlab_agent evaluate end-to-end --commands eval/commands_demo.yaml --out eval/results`
 
 | | |
 |---|---|
-| Commands | 24 |
-| Robot reached the place it was sent to | 19 / 19 |
-| Commands with no place in the home, refused without moving | 5 / 5 ("go to the garage", "dance for me", "take me to the bathroom", "what's the weather like?", "bodruma in") |
-| Model time per command | median 0.79 s (4.4 s for the first, while the model loads) |
-| Driving time per command | median 19.4 s, longest 45.8 s |
+| Handled correctly | **24 / 24** |
+| Model chose the right place | 24 / 24 |
+| Robot within 0.25 m of the place, in Unity | 19 / 19; median 3.6 cm, worst 12.7 cm |
+| Commands with no place in the home, robot did not move | 5 / 5 ("go to the garage", "dance for me", "take me to the bathroom", "what's the weather like?", "bodruma in") |
+| Model time per command | median 0.81 s |
+| Driving time per command | median 21.1 s, longest 37.0 s; 3 recovery behaviors in all |
+
+File: `end-to-end-commands_demo-qwen3.5-4b-20261202-051443.*`. The video itself was recorded earlier, before
+the understanding fix and without the check in Unity; its log is `end-to-end-qwen3.5-4b-20261202.jsonl`.
 
 ## 3. Navigation: all 19 places in a row
 
@@ -77,17 +83,21 @@ No language model: the robot is sent to every place in `places.yaml` in turn, st
 | Median time per goal | 17 s | 17 s |
 | Top speed | 0.5 m/s (made up) | 0.26 m/s (the real Waffle) |
 | Distance from the goal where it stopped, in Unity | not measured | median 3.8 cm; 17 of 19 within 10 cm; worst 20.7 cm |
-| AMCL position error vs Unity | not measured | median 3.2 cm, 90th percentile 5.1 cm |
+| AMCL position error vs Unity, at each goal | not measured | median 3.4 cm, 90th percentile 5.4 cm |
 
 Files: `navigation-circle-20261201-184206.*` (first) and `navigation-final-20261202-040740.*` (final).
+
+![The final tour: the true path in Unity, with Nav2 plans in green](navigation_tour.png)
 The intermediate tours behind each change are in the same folder and in
 [ROS-UNITY.md](ROS-UNITY.md).
 
 ## 4. Map accuracy: SLAM map against the real apartment
 
 `SimLab > Export True Map` writes the apartment's occupancy at the lidar's height (14 cm) from the scene's
-colliders, at 1 cm. [`eval/compare_map.py`](../eval/compare_map.py) fits each room of the SLAM map onto it
-(ICP) and reports how far it had to move and turn.
+colliders, at 1 cm. `ros2 run simlab_agent compare_map <slam map.yaml> <true map.yaml>` fits each room of
+the SLAM map onto it (ICP) and reports how far it had to move and turn.
+
+![The SLAM map before and after the creep fix, beside the true map](map_before_after.png)
 
 | Room | Old map: shift, rotation | Current map: shift, rotation |
 |---|---|---|

@@ -36,7 +36,7 @@ amcl:
     transform_tolerance: 1.0
     introspection_mode: "disabled"
     update_min_a: 0.1  # SIMLAB: update more often (default 0.2)
-    update_min_d: 0.1  # SIMLAB: (default 0.25). AMCL error 7 -> 3.5 cm against Unity ground truth
+    update_min_d: 0.1  # SIMLAB: (default 0.25). AMCL error 7 -> 3.4 cm against Unity ground truth
     z_hit: 0.8  # SIMLAB: (default 0.5)
     z_max: 0.05
     z_rand: 0.2  # SIMLAB: (default 0.5)

@@ -66,10 +66,10 @@ it has seen until nothing is left.
 |---|---|
 | Commands understood, test set (29 commands, model only) | 29 / 29, about 0.6 s each |
 | Commands understood, new commands written before the last fix | 6 / 9 |
-| From command to robot at the place | 24 / 24: 19 places reached, 5 non-places refused |
+| From command to robot at the place, checked in Unity | 24 / 24: 19 places reached, 5 non-places refused |
 | Tour of all 19 places | 19 / 19, median 17 s per goal |
 | Where it stops, measured in Unity | median 3.8 cm from the goal |
-| How well it knows where it is, measured in Unity | median 3.2 cm off |
+| How well it knows where it is, measured in Unity | median 3.4 cm off |
 
 The test set started at 27 of 29. Fixing its two misses took it to 29, but the nine commands written
 before the fix scored 6: asking for a room by what is in it now works, places described by what stands next
@@ -105,8 +105,8 @@ flowchart LR
 ```
 
 The language model never gives coordinates. It picks one of the 19 places listed in its prompt, or
-"unknown", and a JSON schema holds it to that list. So a wrong answer is a wrong place, never a point inside
-a wall.
+"unknown". The request carries a JSON schema with that list, and any answer outside it is read as
+"unknown". So a wrong answer is a wrong place, never a point inside a wall.
 
 The places come from the scene. Unity exports every piece of furniture, and a goal is put in front of each
 one, on the robot's own map, where it has room to stand and turn.
@@ -163,7 +163,14 @@ ros2 run simlab_agent serve                       # then type in the chat panel
 ```
 
 To map the apartment from scratch, run `ros2 launch simlab_bringup explore.launch.py` instead of the
-navigation launch. The evaluation commands are in [MEASUREMENTS.md](docs/MEASUREMENTS.md).
+navigation launch, then rebuild the places on the new map (after `SimLab > Export Furniture` in Unity):
+
+```bash
+cd ~/simlab_ws/src/simlab_bringup
+ros2 run simlab_agent make_places config/furniture.json maps/apartment.yaml config/places.yaml
+```
+
+The evaluation commands are in [MEASUREMENTS.md](docs/MEASUREMENTS.md).
 
 ## What is where
 
@@ -174,9 +181,9 @@ The repo root is the Unity project.
 | `Assets/Scripts/` | robot drive, lidar, odometry, ground truth, chat panel, map and plan overlays |
 | `Assets/Editor/` | `SimLab` menu: import the robot, build the apartment, export the furniture and the true map |
 | `ros2_ws/src/simlab_bringup/` | launch files, Nav2 settings (each change marked `SIMLAB` with its reason), map, places |
-| `ros2_ws/src/simlab_agent/` | the agent, the place builder, the evaluations |
+| `ros2_ws/src/simlab_agent/` | the agent, the place builder, the evaluations, the map comparison |
 | `ros2_ws/src/frontier_explorer/` | autonomous mapping, because `explore_lite` is not available for Lyrical |
-| `eval/` | test commands, map comparison, results |
+| `eval/` | test commands and every result file |
 
 Unity 6000.3.29f1 with URP, ROS-TCP-Connector v0.7.1 and URDF-Importer v0.5.2. Any OpenAI-compatible
 endpoint can replace Ollama.
