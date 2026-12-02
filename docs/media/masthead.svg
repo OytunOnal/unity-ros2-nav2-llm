@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="168" viewBox="0 0 880 168" role="img" aria-label="unity-ros2-nav2-llm">
+  <defs>
+    <clipPath id="panel"><rect x="0.5" y="0.5" width="879" height="167" rx="14"/></clipPath>
+    <!-- Rays fade in after the wordmark's start and out toward the edge, so the scan reads as depth
+         behind the name and never competes with it. -->
+    <linearGradient id="rayfade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="880" y2="0">
+      <stop offset="0.2" stop-color="#3ec5b7" stop-opacity="0"/>
+      <stop offset="0.55" stop-color="#3ec5b7" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#3ec5b7" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="wallfade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="880" y2="0">
+      <stop offset="0.45" stop-color="#3d4858" stop-opacity="0"/>
+      <stop offset="0.7" stop-color="#3d4858" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#3d4858" stop-opacity="0.6"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="879" height="167" rx="14" fill="#0b0e14" stroke="#222a36"/>
+  <g clip-path="url(#panel)">
+    <!-- A floor plan on the right: outer walls, one inner wall with a doorway, a table. -->
+    <g fill="none" stroke="url(#wallfade)" stroke-width="1.4">
+      <path d="M520 20 H860 V148 H520"/>
+      <path d="M700 20 V70 M700 100 V148"/>
+      <rect x="760" y="60" width="54" height="34" rx="2"/>
+    </g>
+    <!-- Lidar rays from the robot, ending where they hit a wall. -->
+    <g stroke="url(#rayfade)" stroke-width="1">
+      <line x1="66" y1="84" x2="860" y2="30"/>
+      <line x1="66" y1="84" x2="700" y2="58"/>
+      <line x1="66" y1="84" x2="760" y2="76"/>
+      <line x1="66" y1="84" x2="700" y2="118"/>
+      <line x1="66" y1="84" x2="860" y2="140"/>
+      <line x1="66" y1="84" x2="640" y2="148"/>
+      <line x1="66" y1="84" x2="600" y2="20"/>
+    </g>
+    <!-- Hits, fainter the further out, the way returns weaken. -->
+    <g fill="#3dd68c">
+      <circle cx="600" cy="20" r="2.4" opacity="0.6"/>
+      <circle cx="700" cy="58" r="2.6" opacity="0.75"/>
+      <circle cx="760" cy="76" r="2.4" opacity="0.6"/>
+      <circle cx="700" cy="118" r="2.4" opacity="0.6"/>
+      <circle cx="640" cy="148" r="2.2" opacity="0.45"/>
+      <circle cx="860" cy="30" r="2" opacity="0.3"/>
+      <circle cx="860" cy="140" r="2" opacity="0.3"/>
+    </g>
+  </g>
+  <!-- The mark: the robot seen from above, a lidar ring, its heading. -->
+  <g transform="translate(66 84)">
+    <circle r="30" fill="none" stroke="#2e3846" stroke-width="1.4"/>
+    <rect x="-13" y="-15" width="26" height="30" rx="5" fill="#1f2631" stroke="#3d4858" stroke-width="1.4"/>
+    <circle cx="0" cy="-3" r="5.5" fill="none" stroke="#3ec5b7" stroke-width="2"/>
+    <line x1="0" y1="-15" x2="0" y2="-26" stroke="#3ec5b7" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  <text x="126" y="82" font-family="ui-monospace, 'Cascadia Code', 'JetBrains Mono', Consolas, 'SF Mono', Menlo, monospace" font-size="30" font-weight="600" letter-spacing="1.2" fill="#e8ecf1">unity-ros2-nav2-llm</text>
+  <text x="127" y="112" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#8b98a9">A simulated robot you send around a home in plain words</text>
+</svg>
