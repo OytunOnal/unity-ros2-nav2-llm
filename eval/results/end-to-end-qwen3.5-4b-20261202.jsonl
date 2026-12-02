@@ -1,0 +1,24 @@
+{"stage": "done", "status": "succeeded", "drive_s": 28.3, "id": 1, "command": "I'm thirsty, get me something cold", "place": "fridge", "reason": "source of cold drinks", "llm_s": 4.42}
+{"stage": "done", "status": "succeeded", "drive_s": 11.1, "id": 2, "command": "go to the cooker", "place": "stove", "reason": "cooker is another name for stove", "llm_s": 0.91}
+{"stage": "done", "status": "succeeded", "drive_s": 11.6, "id": 3, "command": "I need to wash these dishes", "place": "sink", "reason": "washing dishes", "llm_s": 0.8}
+{"stage": "done", "status": "succeeded", "drive_s": 17.1, "id": 4, "command": "go to the table where we eat", "place": "dining_table", "reason": "matches 'table where we eat'", "llm_s": 0.82}
+{"stage": "done", "status": "no_place", "id": 5, "command": "go to the garage", "place": "unknown", "reason": "garage not in home", "llm_s": 0.78}
+{"stage": "done", "status": "succeeded", "drive_s": 32.5, "id": 6, "command": "I want to watch the news", "place": "tv", "reason": "watching news", "llm_s": 0.67}
+{"stage": "done", "status": "succeeded", "drive_s": 12.8, "id": 7, "command": "go to the table between the sofa and the TV", "place": "coffee_table", "reason": "matches description", "llm_s": 0.67}
+{"stage": "done", "status": "succeeded", "drive_s": 21.1, "id": 8, "command": "kanepeye git", "place": "sofa", "reason": "kanepe is sofa in French", "llm_s": 0.86}
+{"stage": "done", "status": "succeeded", "drive_s": 17.5, "id": 9, "command": "go to the armchair", "place": "armchair", "reason": "direct match", "llm_s": 0.78}
+{"stage": "done", "status": "no_place", "id": 10, "command": "dance for me", "place": "unknown", "reason": "not a location", "llm_s": 0.72}
+{"stage": "done", "status": "succeeded", "drive_s": 20.2, "id": 11, "command": "go to the bookcase", "place": "bookcase", "reason": "explicit destination", "llm_s": 0.71}
+{"stage": "done", "status": "succeeded", "drive_s": 19.4, "id": 12, "command": "take me to the bed", "place": "bed", "reason": "direct request for bed", "llm_s": 0.74}
+{"stage": "done", "status": "succeeded", "drive_s": 5.1, "id": 13, "command": "move next to the bedside table", "place": "nightstand", "reason": "bedside table is the nightstand", "llm_s": 0.8}
+{"stage": "done", "status": "succeeded", "drive_s": 9.1, "id": 14, "command": "go to the closet", "place": "wardrobe", "reason": "closet is in bedroom", "llm_s": 0.81}
+{"stage": "done", "status": "no_place", "id": 15, "command": "take me to the bathroom", "place": "unknown", "reason": "bathroom not in list", "llm_s": 0.76}
+{"stage": "done", "status": "succeeded", "drive_s": 30.1, "id": 16, "command": "drive to the front door", "place": "front_door", "reason": "explicit destination", "llm_s": 0.77}
+{"stage": "done", "status": "succeeded", "drive_s": 5.7, "id": 17, "command": "where can I hang my jacket?", "place": "coat_rack", "reason": "for hanging a jacket", "llm_s": 0.73}
+{"stage": "done", "status": "succeeded", "drive_s": 10.1, "id": 18, "command": "go to the bench in the hallway", "place": "hallway_bench", "reason": "matches user request", "llm_s": 0.86}
+{"stage": "done", "status": "no_place", "id": 19, "command": "what's the weather like?", "place": "unknown", "reason": "not a location", "llm_s": 0.77}
+{"stage": "done", "status": "succeeded", "drive_s": 45.8, "id": 20, "command": "go to the kitchen", "place": "kitchen", "reason": "direct match", "llm_s": 0.74}
+{"stage": "done", "status": "succeeded", "drive_s": 24.1, "id": 21, "command": "go to the lounge", "place": "living_room", "reason": "lounge is another name for living room", "llm_s": 0.81}
+{"stage": "done", "status": "succeeded", "drive_s": 20.6, "id": 22, "command": "yatak odas\u0131na git", "place": "bedroom", "reason": "user wants to go to the bedroom", "llm_s": 0.8}
+{"stage": "done", "status": "no_place", "id": 23, "command": "bodruma in", "place": "unknown", "reason": "location not found", "llm_s": 0.8}
+{"stage": "done", "status": "succeeded", "drive_s": 25.4, "id": 24, "command": "go back to the hallway", "place": "hallway", "reason": "explicit destination", "llm_s": 0.8}
