@@ -27,7 +27,7 @@ setup(
     entry_points={
         'console_scripts': [
             'ask = simlab_agent.agent:ask',
-            'go = simlab_agent.agent:go',
+            'compare_map = simlab_agent.compare_map:main',
             'make_places = simlab_agent.places:main',
             'evaluate = simlab_agent.evaluate:main',
             'serve = simlab_agent.server:main',

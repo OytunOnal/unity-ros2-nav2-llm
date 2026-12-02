@@ -16,7 +16,9 @@ public class DiffDriveController : MonoBehaviour
     [SerializeField] float wheelRadius = 0.033f;     // m
     [SerializeField] float wheelSeparation = 0.288f; // m, distance between the wheels
 
-    [Header("Limits: the real TurtleBot3 Waffle (ROBOTIS e-Manual spec), so Nav2 tuning carries over")]
+    // The motors' limits, from the real TurtleBot3 Waffle's spec (ROBOTIS e-Manual). Nav2's velocity_smoother
+    // uses the same numbers for what it commands (nav2_params.yaml); both copy the spec, not each other.
+    [Header("Limits: the real TurtleBot3 Waffle (ROBOTIS e-Manual spec)")]
     [SerializeField] float maxLinearSpeed = 0.26f;   // m/s
     [SerializeField] float maxAngularSpeed = 1.82f;  // rad/s
     [SerializeField] float maxLinearAccel = 3.0f;    // m/s^2
@@ -107,31 +109,32 @@ public class DiffDriveController : MonoBehaviour
         float leftSpeed = v - w * wheelSeparation / 2f;  // m/s at the tire
         float rightSpeed = v + w * wheelSeparation / 2f;
 
-        SetWheelSpeed(leftWheel, leftSpeed, ref leftIntegral, dt);
-        SetWheelSpeed(rightWheel, rightSpeed, ref rightIntegral, dt);
+        // Tire speed (m/s) -> wheel spin (rad/s).
+        SetWheelSpin(leftWheel, WheelCommand(leftSpeed / wheelRadius, MeasuredSpin(leftWheel), ref leftIntegral));
+        SetWheelSpin(rightWheel, WheelCommand(rightSpeed / wheelRadius, MeasuredSpin(rightWheel), ref rightIntegral));
     }
 
-    void SetWheelSpeed(ArticulationBody wheel, float surfaceSpeed, ref float integral, float dt)
+    // The spin (rad/s) to ask the joint for so that the wheel really turns at `desired`: a PI loop on the
+    // measured spin. Without closedLoop it asks for `desired` as is.
+    float WheelCommand(float desired, float measured, ref float integral)
     {
-        // Tire speed (m/s) -> wheel spin (rad/s).
-        float desired = surfaceSpeed / wheelRadius;
-        float command = desired;
-        if (closedLoop)
+        if (!closedLoop) return desired;
+        if (Mathf.Approximately(desired, 0f))
         {
-            if (Mathf.Approximately(desired, 0f))
-            {
-                integral = 0f;                       // stopping: let the drive brake, forget old corrections
-            }
-            else
-            {
-                float actual = wheelDirection * wheel.jointVelocity[0];   // rad/s, measured like an encoder
-                float error = desired - actual;
-                integral = Mathf.Clamp(integral + speedKi * error * dt, -maxCorrection, maxCorrection);
-                command = desired + speedKp * error + integral;
-            }
+            integral = 0f;                           // stopping: let the drive brake, forget old corrections
+            return 0f;
         }
+        float error = desired - measured;
+        integral = Mathf.Clamp(integral + speedKi * error * Time.fixedDeltaTime, -maxCorrection, maxCorrection);
+        return desired + speedKp * error + integral;
+    }
+
+    float MeasuredSpin(ArticulationBody wheel) => wheelDirection * wheel.jointVelocity[0];   // rad/s, like an encoder
+
+    void SetWheelSpin(ArticulationBody wheel, float radiansPerSecond)
+    {
         var drive = wheel.xDrive;
-        drive.targetVelocity = wheelDirection * command * Mathf.Rad2Deg;   // ArticulationDrive uses degrees per second
+        drive.targetVelocity = wheelDirection * radiansPerSecond * Mathf.Rad2Deg;   // ArticulationDrive uses degrees per second
         wheel.xDrive = drive;
     }
 

@@ -36,20 +36,20 @@ public class ExplorationOverlay : MonoBehaviour
         var f = new GameObject("Frontiers");
         f.transform.SetParent(transform, false);
         frontierMesh = f.AddComponent<MeshFilter>();
-        f.AddComponent<MeshRenderer>().sharedMaterial = RosToUnity.OverlayMaterial(Color.white);
+        f.AddComponent<MeshRenderer>().sharedMaterial = OverlayMaterial.Create(Color.white);
 
         goalBall = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         goalBall.name = "Explorer goal";
         goalBall.transform.SetParent(transform, false);
         goalBall.transform.localScale = Vector3.one * 0.18f;
         Destroy(goalBall.GetComponent<Collider>());   // must not block the lidar
-        goalBall.GetComponent<Renderer>().sharedMaterial = RosToUnity.OverlayMaterial(goalColor);
+        goalBall.GetComponent<Renderer>().sharedMaterial = OverlayMaterial.Create(goalColor);
         goalBall.SetActive(false);
 
         var p = new GameObject("Planned path");
         p.transform.SetParent(transform, false);
         plan = p.AddComponent<LineRenderer>();
-        plan.sharedMaterial = RosToUnity.OverlayMaterial(Color.white);
+        plan.sharedMaterial = OverlayMaterial.Create(Color.white);
         plan.startColor = plan.endColor = planColor;
         plan.startWidth = plan.endWidth = 0.035f;
         plan.positionCount = 0;

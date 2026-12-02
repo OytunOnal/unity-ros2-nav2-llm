@@ -25,7 +25,7 @@ public class MapOverlay : MonoBehaviour
         var go = new GameObject("Map overlay");
         go.transform.SetParent(transform, false);
         meshFilter = go.AddComponent<MeshFilter>();
-        go.AddComponent<MeshRenderer>().sharedMaterial = RosToUnity.OverlayMaterial(Color.white);
+        go.AddComponent<MeshRenderer>().sharedMaterial = OverlayMaterial.Create(Color.white);
         ROSConnection.GetOrCreateInstance().Subscribe<OccupancyGridMsg>(topic, OnMap);
     }
 

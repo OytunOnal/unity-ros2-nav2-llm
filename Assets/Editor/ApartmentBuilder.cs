@@ -65,10 +65,21 @@ public static class ApartmentBuilder
         var root = new GameObject("Apartment");
         root.transform.position = -HallwayCenter;
 
-        var wallMat = LoadOrCreateMaterial("Assets/Settings/Wall.mat", new Color(0.86f, 0.85f, 0.82f));
-        var floorMat = LoadOrCreateMaterial("Assets/Settings/Floor.mat", new Color(0.55f, 0.47f, 0.38f));
+        BuildFloor(root);
+        BuildWalls(root);
+        PlaceFurniture(root);
+        FrameCamera(root);
 
-        // Floor (the scene's Ground plane stays as the physics floor; this is only the look).
+        var scene = EditorSceneManager.GetActiveScene();
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log("[ApartmentBuilder] Apartment built.");
+    }
+
+    // The scene's Ground plane stays as the physics floor; this is only the look.
+    static void BuildFloor(GameObject root)
+    {
+        var floorMat = LoadOrCreateMaterial("Assets/Settings/Floor.mat", new Color(0.55f, 0.47f, 0.38f));
         var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
         floor.name = "Floor";
         floor.transform.SetParent(root.transform, false);
@@ -76,7 +87,11 @@ public static class ApartmentBuilder
         floor.transform.localScale = new Vector3(8f, 0.01f, 6f);
         floor.GetComponent<Renderer>().sharedMaterial = floorMat;
         Object.DestroyImmediate(floor.GetComponent<Collider>());
+    }
 
+    static void BuildWalls(GameObject root)
+    {
+        var wallMat = LoadOrCreateMaterial("Assets/Settings/Wall.mat", new Color(0.86f, 0.85f, 0.82f));
         var walls = Group(root, "Walls");
         // Outer walls.
         WallX(walls, wallMat, z: 0f, x0: 0f, x1: 8f);
@@ -86,7 +101,11 @@ public static class ApartmentBuilder
         // Inner walls, each with its doorways (start of the opening along the wall).
         WallX(walls, wallMat, z: 3f, x0: 0f, x1: 8f, doors: new[] { 3.5f, 5.8f });   // kitchen-living, hall-bedroom
         WallZ(walls, wallMat, x: 5f, z0: 0f, z1: 6f, doors: new[] { 1.0f, 4.0f });   // kitchen-hall, living-bedroom
+    }
 
+    // Positions are footprint centers in apartment coordinates (x 0-8, z 0-6), in meters.
+    static void PlaceFurniture(GameObject root)
+    {
         var furniture = Group(root, "Furniture");
 
         // Kitchen (x 0-5, z 0-3): appliance run on the west wall, dining table in the middle.
@@ -120,8 +139,11 @@ public static class ApartmentBuilder
         Place(furniture, "coatRackStanding", "Coat rack", 7.6f, 0.4f, Facing.South);
         Place(furniture, "bench", "Hallway bench", 7.73f, 1.5f, Facing.West);
         Place(furniture, "pottedPlant", "Hallway plant", 5.3f, 2.65f, Facing.South);
+    }
 
-        // Top-down view of the whole apartment.
+    // Top-down view of the whole apartment.
+    static void FrameCamera(GameObject root)
+    {
         var cam = Camera.main;
         if (cam != null)
         {
@@ -130,11 +152,6 @@ public static class ApartmentBuilder
             cam.orthographic = true;
             cam.orthographicSize = 3.4f;
         }
-
-        var scene = EditorSceneManager.GetActiveScene();
-        EditorSceneManager.MarkSceneDirty(scene);
-        EditorSceneManager.SaveScene(scene);
-        Debug.Log("[ApartmentBuilder] Apartment built.");
     }
 
     // Kenney models are authored in their own units; importing them at 0.2 makes them real size.

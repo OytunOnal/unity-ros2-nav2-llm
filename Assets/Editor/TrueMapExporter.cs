@@ -5,9 +5,8 @@ using UnityEngine;
 
 // Writes the apartment's true occupancy at the lidar's height as a ROS map (PGM + YAML) in the map frame,
 // straight from the scene's colliders. It is not for navigation: the robot uses the map it built itself with
-// SLAM. It is the reference to measure that map against (eval/compare_map.py).
-// Map frame: SLAM put it where the robot started, the Unity origin facing +Z, so map x = Unity z and
-// map y = -Unity x (same convention as SimLab > Export Furniture for ROS).
+// SLAM. It is the reference to measure that map against (ros2 run simlab_agent compare_map).
+// The map is in the ROS map frame (RosFrames.cs).
 public static class TrueMapExporter
 {
     const float Resolution = 0.01f;           // m per cell; finer than the 5 cm SLAM map on purpose
@@ -37,7 +36,7 @@ public static class TrueMapExporter
             for (int col = 0; col < w; col++)
             {
                 float mx = MapMin.x + (col + 0.5f) * Resolution;
-                var center = new Vector3(-my, LidarHeight, mx);  // map (x, y) -> Unity (-y, h, x)
+                var center = RosToUnity.Point(mx, my, LidarHeight);
                 int n = Physics.OverlapBoxNonAlloc(center, half, hits, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
                 bool solid = false;
                 for (int i = 0; i < n && !solid; i++)

@@ -9,9 +9,8 @@ using UnityEngine;
 //
 //   SimLab > Export Furniture for ROS
 //
-// Map frame: SLAM puts it where the robot starts, which is the Unity origin facing +Z. So map x = Unity z,
-// map y = -Unity x (ROS x forward, y left). Footprints are axis-aligned boxes; "front" is the direction the
-// model faces (Kenney models face -Z in their own frame).
+// Positions are in the ROS map frame (RosFrames.cs). Footprints are axis-aligned boxes; "front" is the
+// direction the model faces (Kenney models face -Z in their own frame).
 public static class FurnitureExporter
 {
     const string OutputPath = "ros2_ws/src/simlab_bringup/config/furniture.json";
@@ -41,10 +40,10 @@ public static class FurnitureExporter
             var b = renderers[0].bounds;
             foreach (var r in renderers) b.Encapsulate(r.bounds);
 
-            // Unity world -> map: (x, z) -> (z, -x)
-            float minX = b.min.z, maxX = b.max.z, minY = -b.max.x, maxY = -b.min.x;
-            Vector3 front = t.rotation * Vector3.back;                 // model faces its local -Z
-            float frontYaw = Mathf.Atan2(-front.x, front.z);           // as a map-frame heading
+            Vector2 a = UnityToRos.Point(b.min), c = UnityToRos.Point(b.max);
+            float minX = Mathf.Min(a.x, c.x), maxX = Mathf.Max(a.x, c.x);
+            float minY = Mathf.Min(a.y, c.y), maxY = Mathf.Max(a.y, c.y);
+            float frontYaw = UnityToRos.Yaw(t.rotation * Vector3.back);   // models face their local -Z
             string room = RoomAt(apartment.transform.InverseTransformPoint(b.center));
             var src = PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject);
             bool solid = t.GetComponentInChildren<Collider>() != null;

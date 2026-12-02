@@ -93,7 +93,7 @@ public class WheelOdometryPublisher : MonoBehaviour
     void Publish()
     {
         var stamp = RosTime.Now();
-        var rotation = new QuaternionMsg(0, 0, System.Math.Sin(yaw / 2.0), System.Math.Cos(yaw / 2.0));
+        var rotation = UnityToRos.YawToQuaternion(yaw);
 
         var tf = new TransformStampedMsg(
             new HeaderMsg(stamp, odomFrame),

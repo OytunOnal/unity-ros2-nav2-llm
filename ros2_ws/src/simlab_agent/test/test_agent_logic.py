@@ -2,8 +2,10 @@ import json
 import math
 
 import numpy as np
-from simlab_agent.llm import answer_schema, build_system_prompt, parse_answer
-from simlab_agent.places import approach_pose, distance_to, neighbors, OccupancyMap, Place
+from simlab_agent.llm import (answer_schema, build_system_prompt, OllamaClient,
+                              OpenAICompatibleClient, parse_answer)
+from simlab_agent.places import (approach_pose, distance_to, neighbors, OccupancyMap, Place,
+                                 PlaceRules)
 
 PLACES = [Place('fridge', 'the fridge', 'kitchen', 1.0, 2.0, 0.0),
           Place('bed', 'the bed', 'bedroom', 3.0, 1.0, 1.57)]
@@ -51,7 +53,7 @@ class FakeGrid:
 
 def test_approach_pose_prefers_the_front_and_faces_the_furniture():
     item = {'min': [1.0, 2.0], 'max': [2.0, 3.0], 'front_yaw': 0.0}      # faces +x
-    x, y, yaw = approach_pose(item, FakeGrid(), standoff=0.4, min_clearance=0.3)
+    x, y, yaw = approach_pose(item, FakeGrid(), PlaceRules(standoff=0.4, min_clearance=0.3))
     assert math.isclose(x, 2.4) and math.isclose(y, 2.5)
     assert math.isclose(abs(yaw), math.pi)                                # looking back at it
 
@@ -59,7 +61,7 @@ def test_approach_pose_prefers_the_front_and_faces_the_furniture():
 def test_approach_pose_uses_another_side_when_the_front_is_blocked():
     # Its front faces the wall.
     item = {'min': [1.0, 0.6], 'max': [2.0, 1.6], 'front_yaw': -math.pi / 2}
-    x, y, yaw = approach_pose(item, FakeGrid(), standoff=0.4, min_clearance=0.3)
+    x, y, yaw = approach_pose(item, FakeGrid(), PlaceRules(standoff=0.4, min_clearance=0.3))
     assert y >= 0.8
 
 
@@ -100,7 +102,7 @@ def test_restrict_to_reachable_lets_the_robot_through_a_wide_door():
 def test_approach_pose_takes_the_most_open_side_when_the_front_is_blocked():
     # Front faces the wall; of the two free sides, +y (away from the wall) is more open than +-x.
     item = {'min': [1.0, 0.6], 'max': [2.0, 1.0], 'front_yaw': -math.pi / 2}
-    x, y, yaw = approach_pose(item, FakeGrid(), standoff=0.4, min_clearance=0.3)
+    x, y, yaw = approach_pose(item, FakeGrid(), PlaceRules(standoff=0.4, min_clearance=0.3))
     assert math.isclose(y, 1.4) and math.isclose(yaw, -math.pi / 2)
 
 
@@ -115,3 +117,12 @@ def test_neighbors_names_what_stands_close_and_skips_what_sits_on_it():
                  box('Sofa', 3.0, 0.0, 4.0, 1.0),                # too far
                  box('Bed', 0.0, 0.6, 1.0, 1.0, room='bedroom')]  # other room
     assert neighbors(stand, furniture) == ['a potted plant']
+
+
+def test_both_clients_hold_the_model_to_the_place_list():
+    ollama = OllamaClient(url='http://unused').body('go to the bed', PLACES)['format']
+    openai = OpenAICompatibleClient('m', 'http://unused', 'k').body('go to the bed', PLACES)
+    schema = openai['response_format']['json_schema']['schema']
+    assert openai['response_format']['type'] == 'json_schema'
+    assert schema == ollama
+    assert schema['properties']['place']['enum'] == ['fridge', 'bed', 'unknown']

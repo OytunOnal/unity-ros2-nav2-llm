@@ -109,25 +109,8 @@ public static class TurtleBot3Importer
                     EditorUtility.SetDirty(m);
                     continue;
                 }
-
-                // Embedded in a model file: extract and remap.
-                var extractedPath = $"{Path.GetDirectoryName(path)}/{Path.GetFileNameWithoutExtension(path)}_{m.name}.mat"
-                    .Replace('\\', '/');
-                var extracted = AssetDatabase.LoadAssetAtPath<Material>(extractedPath);
-                if (extracted == null)
-                {
-                    extracted = new Material(lit) { name = m.name };
-                    ConvertToUrp(m, extracted, lit);
-                    AssetDatabase.CreateAsset(extracted, extractedPath);
-                }
-
-                if (AssetImporter.GetAtPath(path) is ModelImporter model)
-                {
-                    model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), m.name), extracted);
-                    touchedModels.Add(path);
-                }
-
-                materials[i] = extracted;
+                materials[i] = ExtractEmbedded(m, path, lit);
+                if (AssetImporter.GetAtPath(path) is ModelImporter) touchedModels.Add(path);
                 changed = true;
             }
             if (changed) renderer.sharedMaterials = materials;
@@ -135,6 +118,26 @@ public static class TurtleBot3Importer
 
         foreach (var path in touchedModels)
             AssetImporter.GetAtPath(path).SaveAndReimport();
+    }
+
+    // A material embedded in a model file: extract it to a URP .mat and remap the model to it (the caller
+    // reimports the model once). Returns the extracted material.
+    static Material ExtractEmbedded(Material m, string path, Shader lit)
+    {
+        var extractedPath = $"{Path.GetDirectoryName(path)}/{Path.GetFileNameWithoutExtension(path)}_{m.name}.mat"
+            .Replace('\\', '/');
+        var extracted = AssetDatabase.LoadAssetAtPath<Material>(extractedPath);
+        if (extracted == null)
+        {
+            extracted = new Material(lit) { name = m.name };
+            ConvertToUrp(m, extracted, lit);
+            AssetDatabase.CreateAsset(extracted, extractedPath);
+        }
+
+        if (AssetImporter.GetAtPath(path) is ModelImporter model)
+            model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), m.name), extracted);
+
+        return extracted;
     }
 
     static void ConvertToUrp(Material source, Material target, Shader lit)

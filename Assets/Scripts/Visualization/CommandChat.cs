@@ -19,7 +19,8 @@ public class CommandChat : MonoBehaviour
     [SerializeField] float fitWidth = 8.6f;                            // meters of floor to keep visible
     [SerializeField] Camera view;
 
-    // One agent/status message. Fields missing from the JSON keep these defaults.
+    // One agent/status message. The protocol, including every status name used below, is documented once,
+    // in ros2_ws/src/simlab_agent/simlab_agent/server.py. Fields missing from the JSON keep these defaults.
     [System.Serializable]
     class Status
     {
@@ -45,6 +46,7 @@ public class CommandChat : MonoBehaviour
     Label hint, connection;
     VisualElement dot;
     float baseSize;
+    bool warnedBadStatus;
 
     void OnEnable()
     {
@@ -124,7 +126,12 @@ public class CommandChat : MonoBehaviour
     {
         Status s;
         try { s = JsonUtility.FromJson<Status>(msg.data); }
-        catch (System.ArgumentException) { return; }
+        catch (System.ArgumentException error)
+        {
+            if (!warnedBadStatus) Debug.LogWarning($"CommandChat: unreadable agent/status message ({error.Message}): {msg.data}");
+            warnedBadStatus = true;
+            return;
+        }
 
         Entry e = s.id >= 0 ? entries.Find(x => x.id == s.id) : null;
         if (e == null && s.stage == "thinking")

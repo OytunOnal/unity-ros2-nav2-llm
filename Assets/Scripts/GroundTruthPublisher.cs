@@ -7,8 +7,6 @@ using RosMessageTypes.Std;
 // it is here only to measure how wrong the robot's own estimate (AMCL on /amcl_pose) is, and how close it
 // really got to a goal. Nothing on the navigation side may subscribe to it.
 //   /ground_truth/pose  geometry_msgs/PoseStamped, frame "map"
-// Map frame: SLAM put it where the robot started, the Unity origin facing +Z, so map x = Unity z and
-// map y = -Unity x (the same convention as SimLab > Export Furniture for ROS).
 public class GroundTruthPublisher : MonoBehaviour
 {
     [SerializeField] string topic = "ground_truth/pose";
@@ -35,15 +33,14 @@ public class GroundTruthPublisher : MonoBehaviour
         if (Time.time < nextPublishTime) return;
         nextPublishTime = Time.time + 1f / publishRate;
 
-        Vector3 p = body.position, f = body.forward;
-        float yaw = Mathf.Atan2(-f.x, f.z);
+        Vector2 p = UnityToRos.Point(body.position);
         var msg = new PoseStampedMsg
         {
             header = new HeaderMsg { frame_id = "map", stamp = RosTime.Now() },
             pose = new PoseMsg
             {
-                position = new PointMsg(p.z, -p.x, 0.0),
-                orientation = new QuaternionMsg(0.0, 0.0, Mathf.Sin(yaw / 2f), Mathf.Cos(yaw / 2f)),
+                position = new PointMsg(p.x, p.y, 0.0),
+                orientation = UnityToRos.YawToQuaternion(UnityToRos.Yaw(body.forward)),
             },
         };
         ros.Publish(topic, msg);

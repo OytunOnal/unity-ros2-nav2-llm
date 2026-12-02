@@ -51,6 +51,16 @@ class Place:
     yaw: float
 
 
+@dataclass
+class PlaceRules:
+    """Where a goal may go. Nav2 plans for the robot as a 0.22 m circle."""
+
+    standoff: float = 0.40          # m from the furniture's edge to the goal
+    min_clearance: float = 0.30     # m from the goal to any obstacle
+    path_clearance: float = 0.25    # m half-width of the narrowest corridor on the way there
+    start: tuple = (0.0, 0.0)       # where the robot starts, in the map frame
+
+
 class OccupancyMap:
     """A saved nav2 map (yaml + pgm) with a clearance (distance to nearest obstacle) lookup."""
 
@@ -77,9 +87,10 @@ class OccupancyMap:
         return None
 
     def can_stand(self, x: float, y: float, min_clearance: float) -> bool:
-        rc = self.cell(x, y)
-        return (rc is not None and bool(self.free[rc]) and self.clearance[rc] >= min_clearance
-                and (self.reachable is None or bool(self.reachable[rc])))
+        cell = self.cell(x, y)
+        if cell is None or not self.free[cell] or self.clearance[cell] < min_clearance:
+            return False
+        return self.reachable is None or bool(self.reachable[cell])
 
     def restrict_to_reachable(self, start: tuple, path_clearance: float) -> int:
         """
@@ -143,11 +154,11 @@ def distance_to(mask: np.ndarray) -> np.ndarray:
     return d
 
 
-def approach_pose(item: dict, grid: OccupancyMap, standoff: float, min_clearance: float):
+def approach_pose(item: dict, grid: OccupancyMap, rules: PlaceRules):
     """
     Find where to stand to "be at" a piece of furniture.
 
-    Uses the side the furniture faces if the robot can stand there, `standoff` meters from the
+    Uses the side the furniture faces if the robot can stand there, `rules.standoff` from the
     footprint edge, sliding along that side if the middle is blocked. Otherwise it takes the most
     open of the other three sides: a spot squeezed between furniture let the robot arrive but not
     turn around to leave (the Waffle's corners swing 0.26 m from its axis). The robot faces the
@@ -164,9 +175,9 @@ def approach_pose(item: dict, grid: OccupancyMap, standoff: float, min_clearance
         nx, ny = round(math.cos(side)), round(math.sin(side))      # outward normal, axis aligned
         half_along = hy if nx else hx
         for offset in sorted(np.arange(-half_along, half_along + 1e-6, 0.1), key=abs):
-            px = cx + nx * (hx + standoff) + (0 if nx else offset)
-            py = cy + ny * (hy + standoff) + (offset if nx else 0)
-            if grid.can_stand(px, py, min_clearance):
+            px = cx + nx * (hx + rules.standoff) + (0 if nx else offset)
+            py = cy + ny * (hy + rules.standoff) + (offset if nx else 0)
+            if grid.can_stand(px, py, rules.min_clearance):
                 pose = (px, py, math.atan2(-ny, -nx))                # face the furniture
                 if i == 0:
                     return pose                                       # the front is free: use it
@@ -177,21 +188,20 @@ def approach_pose(item: dict, grid: OccupancyMap, standoff: float, min_clearance
     return best[1] if best else None
 
 
-def room_pose(room: str, furniture: list, grid: OccupancyMap, min_clearance: float):
-    """Return the most open free point in the area around a room's furniture."""
-    items = [f for f in furniture if f['room'] == room]
+def room_pose(items: list, grid: OccupancyMap, rules: PlaceRules):
+    """Return the most open free point in the area around a room's furniture `items`."""
     if not items:
         return None
     x0 = min(f['min'][0] for f in items) - 0.5
     y0 = min(f['min'][1] for f in items) - 0.5
     x1 = max(f['max'][0] for f in items) + 0.5
     y1 = max(f['max'][1] for f in items) + 0.5
-    best, best_clear = None, min_clearance
+    best, best_clear = None, rules.min_clearance
     for x in np.arange(x0, x1, grid.resolution * 2):
         for y in np.arange(y0, y1, grid.resolution * 2):
-            rc = grid.cell(x, y)
-            if grid.can_stand(x, y, min_clearance) and grid.clearance[rc] > best_clear:
-                best, best_clear = (float(x), float(y), 0.0), grid.clearance[rc]
+            cell = grid.cell(x, y)
+            if grid.can_stand(x, y, rules.min_clearance) and grid.clearance[cell] > best_clear:
+                best, best_clear = (float(x), float(y), 0.0), grid.clearance[cell]
     return best
 
 
@@ -236,27 +246,25 @@ def join_names(names: list) -> str:
     return names[0] if len(names) == 1 else ', '.join(names[:-1]) + ' and ' + names[-1]
 
 
-def build_places(furniture_json: str, map_yaml: str, standoff: float = 0.40,
-                 min_clearance: float = 0.30, path_clearance: float = 0.25,
-                 start: tuple = (0.0, 0.0)) -> tuple:
+def build_places(furniture_json: str, map_yaml: str, rules: PlaceRules = PlaceRules()) -> tuple:
     """
     Return (places, missing).
 
-    Every place is at least `min_clearance` from obstacles and reachable from `start` along
-    a corridor at least 2 * `path_clearance` wide, so the robot (a 0.22 m circle for Nav2's
-    planner) can get there; the check also keeps goals out of pockets it cannot drive into.
+    Every place keeps `rules.min_clearance` from obstacles and is reachable from `rules.start`
+    along corridors at least 2 * `rules.path_clearance` wide, so the robot can get there; the
+    check also keeps goals out of pockets it cannot drive into.
     Each furniture place's description names what stands next to it (see `neighbors`).
     """
     with open(furniture_json, encoding='utf-8') as f:
         furniture = json.load(f)['furniture']
     grid = OccupancyMap(map_yaml)
-    grid.restrict_to_reachable(start, path_clearance)
+    grid.restrict_to_reachable(rules.start, rules.path_clearance)
     places, missing = [], []
     for item in furniture:
         if item['name'] not in FURNITURE_PLACES:
             continue
         pid, desc = FURNITURE_PLACES[item['name']]
-        pose = approach_pose(item, grid, standoff, min_clearance)
+        pose = approach_pose(item, grid, rules)
         if pose is None:
             missing.append(pid)
             continue
@@ -265,7 +273,7 @@ def build_places(furniture_json: str, map_yaml: str, standoff: float = 0.40,
             desc = f'{desc}; next to {join_names(near)}'
         places.append(Place(pid, desc, item['room'], *[round(float(v), 3) for v in pose]))
     for room, desc in ROOM_DESCRIPTIONS.items():
-        pose = room_pose(room, furniture, grid, min_clearance)
+        pose = room_pose([f for f in furniture if f['room'] == room], grid, rules)
         if pose is None:
             missing.append(room)
             continue
@@ -284,7 +292,7 @@ def load_places(path: str) -> list:
         return [Place(**p) for p in yaml.safe_load(f)['places']]
 
 
-def find(places: list, place_id: str) -> Optional[Place]:
+def find_place(places: list, place_id: str) -> Optional[Place]:
     return next((p for p in places if p.id == place_id), None)
 
 

@@ -7,7 +7,8 @@ both plain HTTP:
 
 - OllamaClient: a local model (default qwen3.5:4b) through Ollama's /api/chat, with the answer
   constrained by a JSON schema.
-- OpenAICompatibleClient: any OpenAI-compatible endpoint (for example a free cloud tier).
+- OpenAICompatibleClient: any OpenAI-compatible endpoint (for example a free cloud tier), with
+  the same schema as OpenAI's json_schema response format. Not yet run against a real endpoint.
 """
 from dataclasses import dataclass
 import json
@@ -67,7 +68,13 @@ def answer_schema(place_ids: list) -> dict:
             'reason': {'type': 'string'},
         },
         'required': ['place', 'reason'],
+        'additionalProperties': False,          # required by OpenAI's strict schema mode
     }
+
+
+def chat_messages(command: str, places: list) -> list:
+    return [{'role': 'system', 'content': build_system_prompt(places)},
+            {'role': 'user', 'content': command}]
 
 
 def parse_answer(text: str, place_ids: list):
@@ -90,19 +97,19 @@ class OllamaClient:
         self.url = url or f'http://{windows_host()}:11434'
         self.timeout_s = timeout_s
 
-    def choose(self, command: str, places: list) -> Choice:
-        ids = [p.id for p in places]
-        body = {
+    def body(self, command: str, places: list) -> dict:
+        return {
             'model': self.model,
-            'messages': [
-                {'role': 'system', 'content': build_system_prompt(places)},
-                {'role': 'user', 'content': command},
-            ],
-            'format': answer_schema(ids),        # Ollama structured outputs: JSON schema
+            'messages': chat_messages(command, places),
+            'format': answer_schema([p.id for p in places]),   # Ollama structured outputs
             'stream': False,
             'think': False,                      # a short classification; no reasoning trace
             'options': {'temperature': 0},
         }
+
+    def choose(self, command: str, places: list) -> Choice:
+        ids = [p.id for p in places]
+        body = self.body(command, places)
         t0 = time.monotonic()
         # The first request after Ollama starts also loads the model (~20 s on this laptop) and
         # can fail while it does; try once more before giving up.
@@ -122,25 +129,31 @@ class OllamaClient:
 
 class OpenAICompatibleClient:
 
-    def __init__(self, model: str, base_url: str, api_key: str, timeout_s: float = 60.0):
+    TIMEOUT_S = 60.0                # a hosted model answers in seconds; no model load to wait for
+
+    def __init__(self, model: str, base_url: str, api_key: str):
         self.model = model
         self.base_url = base_url.rstrip('/')
         self.api_key = api_key
-        self.timeout_s = timeout_s
+
+    def body(self, command: str, places: list) -> dict:
+        return {
+            'model': self.model,
+            'messages': chat_messages(command, places),
+            # The same schema as Ollama's: `place` limited to the known ids or "unknown". An
+            # endpoint that ignores it still cannot send the robot to an invented place:
+            # parse_answer turns anything outside the list into "unknown".
+            'response_format': {'type': 'json_schema',
+                                'json_schema': {'name': 'place_choice', 'strict': True,
+                                                'schema': answer_schema([p.id for p in places])}},
+            'temperature': 0,
+        }
 
     def choose(self, command: str, places: list) -> Choice:
         ids = [p.id for p in places]
-        body = {
-            'model': self.model,
-            'messages': [
-                {'role': 'system', 'content': build_system_prompt(places)},
-                {'role': 'user', 'content': command},
-            ],
-            'response_format': {'type': 'json_object'},
-            'temperature': 0,
-        }
         t0 = time.monotonic()
-        r = requests.post(f'{self.base_url}/chat/completions', json=body, timeout=self.timeout_s,
+        r = requests.post(f'{self.base_url}/chat/completions', json=self.body(command, places),
+                          timeout=self.TIMEOUT_S,
                           headers={'Authorization': f'Bearer {self.api_key}'})
         r.raise_for_status()
         text = r.json()['choices'][0]['message']['content']

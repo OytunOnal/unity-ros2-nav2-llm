@@ -1,8 +1,7 @@
 import math
 
-from frontier_explorer.frontiers import (approach_cell, fill_ray_gaps, find_frontiers,
-                                         frontier_mask, goal_cell, near_any, score,
-                                         split_frontiers)
+from frontier_explorer.frontiers import (Detection, fill_ray_gaps, find_frontiers, Footing,
+                                         frontier_mask, near_any, split_frontiers, Weights)
 import numpy as np
 
 U, F, W = -1, 0, 100   # unknown, free, wall (occupied)
@@ -25,7 +24,7 @@ def test_frontier_cells_are_free_cells_next_to_unknown():
 
 
 def test_one_frontier_with_centroid_in_the_middle():
-    frontiers = find_frontiers(room_half_seen(), min_size=3)
+    frontiers = find_frontiers(room_half_seen(), Detection(min_size=3))
     assert len(frontiers) == 1
     f = frontiers[0]
     assert f.size == 8
@@ -36,27 +35,27 @@ def test_small_frontiers_are_dropped():
     g = np.full((5, 5), W, dtype=np.int16)
     g[2, 2] = F
     g[2, 3] = U                          # a single frontier cell: noise
-    assert find_frontiers(g, min_size=2) == []
+    assert find_frontiers(g, Detection(min_size=2)) == []
 
 
 def test_fully_known_map_has_no_frontiers():
     g = np.full((6, 6), F, dtype=np.int16)
     g[0, :] = g[-1, :] = g[:, 0] = g[:, -1] = W
-    assert find_frontiers(g, min_size=1) == []
+    assert find_frontiers(g, Detection(min_size=1)) == []
 
 
 def test_goal_cell_skips_cells_inside_the_inflated_costmap():
-    f = find_frontiers(room_half_seen(), min_size=3)[0]
+    f = find_frontiers(room_half_seen(), Detection(min_size=3))[0]
     cost = np.zeros((10, 10), dtype=np.int16)
     cost[1:7, 4] = 99                    # most of the frontier is too close to an obstacle
-    assert goal_cell(f, cost, cost_threshold=50) == (7, 4)
+    assert Footing(room_half_seen(), cost, cost_threshold=50).goal_cell(f) == (7, 4)
     cost[:, 4] = 99
-    assert goal_cell(f, cost, cost_threshold=50) is None
+    assert Footing(room_half_seen(), cost, cost_threshold=50).goal_cell(f) is None
 
 
 def test_score_prefers_big_and_near():
-    assert score(40, 1.0, 1.0, 8.0) > score(40, 3.0, 1.0, 8.0)
-    assert score(60, 2.0, 1.0, 8.0) > score(20, 2.0, 1.0, 8.0)
+    assert Weights(1.0, 8.0).score(40, 1.0) > Weights(1.0, 8.0).score(40, 3.0)
+    assert Weights(1.0, 8.0).score(60, 2.0) > Weights(1.0, 8.0).score(20, 2.0)
 
 
 def test_near_any():
@@ -81,8 +80,8 @@ def lidar_fan(size=81, radius=35, step_deg=2.0):
 
 def test_gaps_between_lidar_rays_are_not_frontiers():
     fan = lidar_fan()
-    raw = find_frontiers(fan, min_size=8, gap_fill_passes=0)
-    filled = find_frontiers(fan, min_size=8, gap_fill_passes=2)
+    raw = find_frontiers(fan, Detection(min_size=8, gap_fill_passes=0))
+    filled = find_frontiers(fan, Detection(min_size=8, gap_fill_passes=2))
     # Without filling, the far end of the fan breaks up into slivers between rays; with it,
     # the edge of the scan is one ring around the robot.
     assert len(filled) == 1
@@ -101,7 +100,7 @@ def test_gap_filling_keeps_walls_and_open_unknown():
 
 def test_a_ring_around_the_robot_splits_into_goals_away_from_it():
     fan = lidar_fan()
-    ring = find_frontiers(fan, min_size=8)
+    ring = find_frontiers(fan, Detection(min_size=8))
     assert len(ring) == 1
     centre = fan.shape[0] // 2
     # The whole ring's centroid is the robot itself: useless as a goal.
@@ -112,10 +111,10 @@ def test_a_ring_around_the_robot_splits_into_goals_away_from_it():
 
 
 def test_approach_cell_finds_a_safe_spot_near_a_frontier_by_a_wall():
-    f = find_frontiers(room_half_seen(), min_size=3)[0]      # frontier column 4, rows 1..8
+    f = find_frontiers(room_half_seen(), Detection(min_size=3))[0]   # column 4, rows 1..8
     cost = np.zeros((10, 10), dtype=np.int16)
     cost[:, 3:5] = 99                                        # wall-side inflation covers it
-    assert goal_cell(f, cost, cost_threshold=50) is None
-    r, c = approach_cell(room_half_seen(), f, cost, radius_cells=3)
+    assert Footing(room_half_seen(), cost, cost_threshold=50).goal_cell(f) is None
+    r, c = Footing(room_half_seen(), cost).approach_cell(f, 3)
     assert c <= 2 and cost[r, c] < 50                        # a free, low-cost cell nearby
-    assert approach_cell(room_half_seen(), f, cost, radius_cells=1) is None
+    assert Footing(room_half_seen(), cost).approach_cell(f, 1) is None

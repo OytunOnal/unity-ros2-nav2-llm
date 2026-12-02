@@ -111,6 +111,14 @@ public static class ApartmentDressing
 
     static void Lights(Transform apartment, Transform root)
     {
+        DarkenOutside();
+        var group = Child(root, "Lights");
+        AddCeilingLights(group);
+        AddLampLights(apartment, group);
+    }
+
+    static void DarkenOutside()
+    {
         // No light from outside: the sun is switched off, the rooms are lit by their own lamps.
         foreach (var l in Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             if (l.type == LightType.Directional) l.gameObject.SetActive(false);
@@ -130,8 +138,10 @@ public static class ApartmentDressing
         RenderSettings.ambientSkyColor = new Color(0.36f, 0.35f, 0.34f);
         RenderSettings.ambientEquatorColor = new Color(0.30f, 0.28f, 0.26f);
         RenderSettings.ambientGroundColor = new Color(0.16f, 0.15f, 0.14f);
+    }
 
-        var group = Child(root, "Lights");
+    static void AddCeilingLights(Transform group)
+    {
         foreach (var (name, area, _) in Rooms)
         {
             var go = new GameObject($"Ceiling light {name}");
@@ -145,8 +155,11 @@ public static class ApartmentDressing
             l.shadows = LightShadows.Soft;
             l.shadowStrength = 0.5f;
         }
+    }
 
-        // A warm glow at the shade of every floor lamp (no shadows: small and cheap).
+    // A warm glow at the shade of every floor lamp (no shadows: small and cheap).
+    static void AddLampLights(Transform apartment, Transform group)
+    {
         var furniture = apartment.Find("Furniture");
         if (furniture == null) return;
         foreach (Transform t in furniture)

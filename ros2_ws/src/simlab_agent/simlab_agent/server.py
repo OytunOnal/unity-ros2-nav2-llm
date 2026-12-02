@@ -5,42 +5,50 @@ Commands can come from anywhere on ROS, for example the chat panel in Unity.
 
     ros2 run simlab_agent serve [--backend ... --model ...]
 
-Topics:
+Topics (this docstring is the protocol; Unity's CommandChat.cs reads the same names):
     /agent/command  std_msgs/String  in   a command in plain words
     /agent/cancel   std_msgs/Empty   in   stop the current goal
     /agent/status   std_msgs/String  out  one JSON object per update:
         {"id": 3, "stage": "thinking", "command": "..."}
         {"id": 3, "stage": "driving", "place": "fridge", "reason": "...", "llm_s": 0.5,
          "remaining_m": 2.4}
-        {"id": 3, "stage": "done", "status": "succeeded" | "aborted" | "canceled" | "no_place"}
+        {"id": 3, "stage": "done", "status": <status>, "drive_s": 12.3}
+    where <status> is succeeded, aborted, canceled, rejected, no_place, nav2_unavailable or
+    llm_error.
 
-A new command replaces the one in progress. The LLM call runs in a worker thread, so the node keeps
-handling ROS traffic (and a cancel) while the model answers.
+A new command replaces the one in progress. The model call runs in a worker thread, so the node
+keeps handling ROS traffic (and a cancel) while the model answers.
 """
 import argparse
+from dataclasses import dataclass, field
 import json
-import math
 import sys
 import threading
 import time
 from typing import Optional
 
-from action_msgs.msg import GoalStatus
-from geometry_msgs.msg import PoseStamped
 from nav2_msgs.action import NavigateToPose
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.action.client import ClientGoalHandle
 from rclpy.node import Node
-from simlab_agent.agent import default_places_file, make_client
-from simlab_agent.places import find, load_places
+from simlab_agent.agent import add_llm_arguments, default_places_file, make_client
+from simlab_agent.nav import goal_for, result_name
+from simlab_agent.places import find_place, load_places
 from std_msgs.msg import Empty, String
 
-STATUS = {
-    GoalStatus.STATUS_SUCCEEDED: 'succeeded',
-    GoalStatus.STATUS_ABORTED: 'aborted',
-    GoalStatus.STATUS_CANCELED: 'canceled',
-}
+
+@dataclass
+class Command:
+    """One command on its way through the model and Nav2."""
+
+    id: int  # noqa: A003  (the field name on the status topic)
+    text: str
+    answer: dict = field(default_factory=dict)       # place, reason, llm_s: sent with each update
+    started: float = 0.0                             # when the goal went to Nav2 (monotonic)
+
+    def fields(self) -> dict:
+        return {'id': self.id, 'command': self.text, **self.answer}
 
 
 class AgentServer(Node):
@@ -60,8 +68,8 @@ class AgentServer(Node):
         self.get_logger().info(f'Ready: {len(self.places)} places, model {args.model}. '
                                'Listening on /agent/command')
 
-    def publish(self, **fields):
-        self.status_pub.publish(String(data=json.dumps(fields)))
+    def publish(self, command: Command, **fields):
+        self.status_pub.publish(String(data=json.dumps({**command.fields(), **fields})))
 
     def on_command(self, msg: String):
         text = msg.data.strip()
@@ -69,10 +77,10 @@ class AgentServer(Node):
             return
         with self.lock:
             self.current += 1
-            cid = self.current
+            command = Command(self.current, text)
         self.stop_driving()                                  # the new command replaces the old one
-        self.publish(id=cid, stage='thinking', command=text)
-        threading.Thread(target=self.interpret, args=(cid, text), daemon=True).start()
+        self.publish(command, stage='thinking')
+        threading.Thread(target=self.interpret, args=(command,), daemon=True).start()
 
     def stop_driving(self) -> bool:
         with self.lock:
@@ -83,79 +91,68 @@ class AgentServer(Node):
 
     def on_cancel(self, _msg):
         with self.lock:
-            cid = self.current
-            self.current += 1                   # drop an answer the LLM is still writing
+            command = Command(self.current, '')
+            self.current += 1                   # drop an answer the model is still writing
         if not self.stop_driving():
-            self.publish(id=cid, stage='done', status='canceled')
+            self.publish(command, stage='done', status='canceled')
 
-    def interpret(self, cid: int, text: str):
+    def interpret(self, command: Command):
         try:
-            choice = self.client.choose(text, self.places)
-        except Exception as e:                               # LLM down or timed out
-            self.publish(id=cid, stage='done', status='llm_error', reason=str(e)[:200])
+            choice = self.client.choose(command.text, self.places)
+        except Exception as e:                               # model down or timed out
+            self.publish(command, stage='done', status='llm_error', reason=str(e)[:200])
             return
-        if cid != self.current:
+        if command.id != self.current:
             return                                           # a newer command arrived meanwhile
-        place = find(self.places, choice.place)
-        info = {'id': cid, 'command': text, 'place': choice.place, 'reason': choice.reason,
-                'llm_s': round(choice.latency_s, 2)}
+        command.answer = {'place': choice.place, 'reason': choice.reason,
+                          'llm_s': round(choice.latency_s, 2)}
+        place = find_place(self.places, choice.place)
         if place is None:
-            self.publish(stage='done', status='no_place', **info)
+            self.publish(command, stage='done', status='no_place')
             return
         if not self.nav.wait_for_server(timeout_sec=5.0):
-            self.publish(stage='done', status='nav2_unavailable', **info)
+            self.publish(command, stage='done', status='nav2_unavailable')
             return
-        goal = NavigateToPose.Goal()
-        goal.pose = PoseStamped()
-        goal.pose.header.frame_id = 'map'
-        goal.pose.header.stamp = self.get_clock().now().to_msg()
-        goal.pose.pose.position.x, goal.pose.pose.position.y = place.x, place.y
-        goal.pose.pose.orientation.z = math.sin(place.yaw / 2)
-        goal.pose.pose.orientation.w = math.cos(place.yaw / 2)
-        self.get_logger().info(f'"{text}" -> {place.id} ({place.x:.2f}, {place.y:.2f})')
-        self.publish(stage='driving', **info)
-        t0 = time.monotonic()
+        self.get_logger().info(f'"{command.text}" -> {place.id} ({place.x:.2f}, {place.y:.2f})')
+        self.publish(command, stage='driving')
+        command.started = time.monotonic()
         future = self.nav.send_goal_async(
-            goal, feedback_callback=lambda fb: self.on_feedback(cid, info, fb))
-        future.add_done_callback(lambda f: self.on_accepted(cid, info, t0, f))
+            goal_for(place, self), feedback_callback=lambda fb: self.on_feedback(command, fb))
+        future.add_done_callback(lambda f: self.on_accepted(command, f))
 
-    def on_feedback(self, cid, info, fb):
+    def on_feedback(self, command: Command, fb):
         now = time.monotonic()
-        if cid != self.current or now - self.last_feedback < 1.0:
+        if command.id != self.current or now - self.last_feedback < 1.0:
             return
         self.last_feedback = now
-        self.publish(stage='driving', remaining_m=round(fb.feedback.distance_remaining, 2), **info)
+        self.publish(command, stage='driving',
+                     remaining_m=round(fb.feedback.distance_remaining, 2))
 
-    def on_accepted(self, cid, info, t0, future):
+    def on_accepted(self, command: Command, future):
         handle = future.result()
         if handle is None or not handle.accepted:
-            self.publish(stage='done', status='rejected', **info)
+            self.publish(command, stage='done', status='rejected')
             return
         with self.lock:
-            if cid != self.current:                          # replaced before Nav2 accepted it
+            if command.id != self.current:                   # replaced before Nav2 accepted it
                 handle.cancel_goal_async()
                 return
             self.goal = handle
-        handle.get_result_async().add_done_callback(lambda f: self.on_result(cid, info, t0, f))
+        handle.get_result_async().add_done_callback(lambda f: self.on_result(command, f))
 
-    def on_result(self, cid, info, t0, future):
+    def on_result(self, command: Command, future):
         with self.lock:
-            if cid == self.current:
+            if command.id == self.current:
                 self.goal = None
-        status = STATUS.get(future.result().status, str(future.result().status))
-        self.publish(stage='done', status=status, drive_s=round(time.monotonic() - t0, 1), **info)
+        self.publish(command, stage='done', status=result_name(future.result().status),
+                     drive_s=round(time.monotonic() - command.started, 1))
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description='Serve natural-language commands over ROS topics.')
-    p.add_argument('--places', default='')
-    p.add_argument('--backend', choices=['ollama', 'openai'], default='ollama')
-    p.add_argument('--model', default='qwen3.5:4b')
-    p.add_argument('--url', default='')
-    p.add_argument('--base-url', default='')
-    p.add_argument('--api-key-env', default='LLM_API_KEY')
+    parser = argparse.ArgumentParser(description='Serve plain-language commands over ROS topics.')
+    add_llm_arguments(parser)
     argv = rclpy.utilities.remove_ros_args(argv if argv is not None else sys.argv)
-    args = p.parse_args(argv[1:])
+    args = parser.parse_args(argv[1:])
     rclpy.init()
     node = AgentServer(args)
     try:
