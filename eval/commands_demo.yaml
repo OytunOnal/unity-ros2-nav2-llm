@@ -1,0 +1,28 @@
+# The 24 commands of the README video, for the end-to-end evaluation: one per place (19), plus five that
+# name no place in the home. Run in this order, starting from the hallway, the robot drives the full tour.
+#   ros2 run simlab_agent evaluate end-to-end --commands eval/commands_demo.yaml --out eval/results
+commands:
+  - {id: e1, text: "I'm thirsty, get me something cold", expect: [fridge]}
+  - {id: e2, text: "go to the cooker", expect: [stove]}
+  - {id: e3, text: "I need to wash these dishes", expect: [sink]}
+  - {id: e4, text: "go to the table where we eat", expect: [dining_table]}
+  - {id: e5, text: "go to the garage", expect: [unknown]}
+  - {id: e6, text: "I want to watch the news", expect: [tv]}
+  - {id: e7, text: "go to the table between the sofa and the TV", expect: [coffee_table]}
+  - {id: e8, text: "kanepeye git", expect: [sofa]}
+  - {id: e9, text: "go to the armchair", expect: [armchair]}
+  - {id: e10, text: "dance for me", expect: [unknown]}
+  - {id: e11, text: "go to the bookcase", expect: [bookcase]}
+  - {id: e12, text: "take me to the bed", expect: [bed]}
+  - {id: e13, text: "move next to the bedside table", expect: [nightstand]}
+  - {id: e14, text: "go to the closet", expect: [wardrobe]}
+  - {id: e15, text: "take me to the bathroom", expect: [unknown]}
+  - {id: e16, text: "drive to the front door", expect: [front_door]}
+  - {id: e17, text: "where can I hang my jacket?", expect: [coat_rack]}
+  - {id: e18, text: "go to the bench in the hallway", expect: [hallway_bench]}
+  - {id: e19, text: "what's the weather like?", expect: [unknown]}
+  - {id: e20, text: "go to the kitchen", expect: [kitchen]}
+  - {id: e21, text: "go to the lounge", expect: [living_room]}
+  - {id: e22, text: "yatak odasına git", expect: [bedroom]}
+  - {id: e23, text: "bodruma in", expect: [unknown]}
+  - {id: e24, text: "go back to the hallway", expect: [hallway]}
