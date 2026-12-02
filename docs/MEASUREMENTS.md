@@ -9,32 +9,53 @@ qwen3.5:4b through Ollama on the same GPU.
 
 ## 1. Understanding: does the model pick the right place?
 
-29 commands in [`eval/commands.yaml`](../eval/commands.yaml), each listing every place that counts as
-correct. The model only answers; the robot does not move.
-`ros2 run simlab_agent evaluate understanding --commands eval/commands.yaml --out eval/results`
+The model only answers; the robot does not move. Each command lists every place that counts as correct.
+`ros2 run simlab_agent evaluate understanding --commands <file> --out eval/results`
+
+**Test set:** 29 commands in [`eval/commands.yaml`](../eval/commands.yaml).
+
+| Category | Example | First run | After the fix |
+|---|---|---|---|
+| direct | "go to the fridge" | 4 / 4 | 4 / 4 |
+| synonym | "go to the cooker" | 4 / 4 | 4 / 4 |
+| intent | "I need to wash these dishes" | 5 / 5 | 5 / 5 |
+| room | "head over to the room with the stove" | 3 / 4 | 4 / 4 |
+| relational | "go to the seat next to the floor lamp" | 2 / 3 | 3 / 3 |
+| not in this home | "take me to the bathroom", "dance for me" | 4 / 4 | 4 / 4 |
+| Turkish | "buzdolabına git", "bodruma in" | 5 / 5 | 5 / 5 |
+| **all** | | **27 / 29**, median 0.53 s | **29 / 29**, median 0.63 s |
+
+The first run missed "the room with the stove" (it answered stove) and "the seat next to the floor lamp" (it
+answered unknown, fairly, since nothing said what stood next to what). The fix:
+
+- Each place's description now names what stands within 0.5 m of it, taken from the furniture positions:
+  "the armchair; next to the sofa, the floor lamp and a potted plant".
+- Two rules in the prompt: a room asked for by something in it is the room; to go next to something, the
+  place is that thing.
+
+The neighbor descriptions first broke a command that had worked: "move next to the bedside table" went to
+the bed, whose description now says "next to the nightstand". The second rule fixed that.
+
+**New commands:** 9 commands in [`eval/commands_heldout.yaml`](../eval/commands_heldout.yaml), committed
+before the fix and run once, after it. They check whether the fix learned the rule or only the test set.
 
 | Category | Example | Correct |
 |---|---|---|
-| direct | "go to the fridge" | 4 / 4 |
-| synonym | "go to the cooker" | 4 / 4 |
-| intent | "I need to wash these dishes" | 5 / 5 |
-| room | "go to the room where I sleep" | 3 / 4 |
-| relational | "go to the table between the sofa and the TV" | 2 / 3 |
-| not in this home | "take me to the bathroom", "dance for me" | 4 / 4 |
-| Turkish | "buzdolabına git", "bodruma in" | 5 / 5 |
-| **all** | | **27 / 29 (93%)**, median 0.53 s |
+| room | "take me to the room with the TV", "salona git" | 4 / 4 |
+| relational | "go to the cabinet next to the bed" | 2 / 4 |
+| not a place | "go to the plant" | 0 / 1 |
+| **all** | | **6 / 9** |
 
-The two misses:
-
-| Command | Expected | Got | Why |
-|---|---|---|---|
-| "head over to the room with the stove" | kitchen | stove | read "stove", ignored "room" |
-| "go to the seat next to the floor lamp" | armchair | unknown | fair: the place list says nothing about what stands next to what |
+The misses: "the table next to the sofa" went to the dining table, "the small cabinet next to the wardrobe"
+got unknown, and "go to the plant" went to the armchair beside the plant, although the prompt says that a
+neighbor is not a place. The room rule generalizes; describing places by their neighbors only half works
+with this 4B model. These nine are now spent as a check: a further fix needs new commands to test it.
 
 ## 2. End to end: command in, robot at the place
 
 24 commands sent one after another through the agent, the same path as typing in the chat panel. This is
-the run in the README video. File: `end-to-end-qwen3.5-4b-20261202.jsonl`.
+the run in the README video, recorded before the understanding fix above. File:
+`end-to-end-qwen3.5-4b-20261202.jsonl`.
 
 | | |
 |---|---|

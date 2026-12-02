@@ -18,6 +18,8 @@
 
 <p align="center">
   <a href="docs/commands.mp4"><img src="docs/commands_preview.gif" alt="Commands typed into the chat panel on the right; the robot drives to each place in the apartment on the left" width="880"></a>
+  <br>
+  <sub>24 commands typed into the chat panel, five of them for places that are not in the home. 5x speed, <a href="docs/commands.mp4">full video</a>.</sub>
 </p>
 
 Type "I'm thirsty, get me something cold" and the robot drives to the fridge. Ask it to dance and it stays
@@ -34,7 +36,7 @@ December 2026, coming from game development in Unity and moving into robotics si
 <details>
 <summary>Contents</summary>
 
-- [Demo](#demo)
+- [Mapping](#mapping)
 - [Results](#results)
 - [How it works](#how-it-works)
 - [Decisions](#decisions)
@@ -46,29 +48,32 @@ December 2026, coming from game development in Unity and moving into robotics si
 
 </details>
 
-## Demo
+## Mapping
 
-Above: 24 commands typed into the chat panel, at 5x speed ([full video](docs/commands.mp4)). Five of them
-ask for places that are not in the home.
-
-Below: the robot maps the apartment on its own, at 8x speed ([full video](docs/mapping.mp4)).
+Before it can be sent anywhere, the robot maps the apartment on its own: it keeps driving to the edge of what
+it has seen until nothing is left.
 
 <p align="center">
   <a href="docs/mapping.mp4"><img src="docs/mapping_preview.gif" alt="The map grows over the apartment as the robot explores it" width="720"></a>
+  <br>
+  <sub>Autonomous mapping, 8x speed, <a href="docs/mapping.mp4">full video</a>.</sub>
 </p>
 
 ## Results
 
 | | |
 |---|---|
-| Commands understood (29 test commands, language model only) | 27 / 29, about 0.5 s each |
+| Commands understood, test set (29 commands, model only) | 29 / 29, about 0.6 s each |
+| Commands understood, new commands written before the last fix | 6 / 9 |
 | From command to robot at the place | 24 / 24: 19 places reached, 5 non-places refused |
 | Tour of all 19 places | 19 / 19, median 17 s per goal |
 | Where it stops, measured in Unity | median 3.8 cm from the goal |
 | How well it knows where it is, measured in Unity | median 3.2 cm off |
 
-The first full tour reached 16 of 19 places. Every number, and the file it comes from, is in
-[MEASUREMENTS.md](docs/MEASUREMENTS.md).
+The test set started at 27 of 29. Fixing its two misses got it to 29, but nine new commands, written down
+before the fix, came in at 6 of 9: asking for a room by what is in it now works, while places described by
+what stands next to them work half the time. The first full navigation tour reached 16 of 19 places. Every
+number, and the file it comes from, is in [MEASUREMENTS.md](docs/MEASUREMENTS.md).
 
 ## How it works
 
@@ -187,6 +192,8 @@ Nav2 1.5.2. Any OpenAI-compatible endpoint can replace Ollama.
    clean simulated lidar, its error halved.
 4. **Check what actually ran.** Two of my test runs used the previous day's files from `install/`. Each run's
    log now shows which planner and controller it loaded.
+5. **Keep some test commands away from the fix.** Fixing the test set's two misses took it to 29 of 29. Nine
+   new commands, written before the fix, scored 6 of 9. Without them, 29 of 29 would have been the story.
 
 ## Credits
 
