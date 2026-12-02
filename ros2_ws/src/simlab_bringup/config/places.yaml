@@ -28,8 +28,8 @@ places:
   description: the television on its stand
   room: living room
   x: 4.05
-  y: 5.53
-  yaw: -1.571
+  y: 3.13
+  yaw: 1.571
 - id: coffee_table
   description: the coffee table between the sofa and the TV
   room: living room

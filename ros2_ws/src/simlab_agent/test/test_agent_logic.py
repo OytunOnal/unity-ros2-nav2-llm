@@ -38,6 +38,16 @@ class FakeGrid:
     def can_stand(self, x, y, min_clearance):
         return y >= 0.5 + min_clearance
 
+    def cell(self, x, y):
+        return (x, y)
+
+    class _Clearance:
+
+        def __getitem__(self, xy):
+            return xy[1] - 0.5                  # distance to the wall
+
+    clearance = _Clearance()
+
 
 def test_approach_pose_prefers_the_front_and_faces_the_furniture():
     item = {'min': [1.0, 2.0], 'max': [2.0, 3.0], 'front_yaw': 0.0}      # faces +x
@@ -85,3 +95,10 @@ def test_restrict_to_reachable_lets_the_robot_through_a_wide_door():
     grid = two_rooms(gap_cells=8)                       # 0.8 m door
     grid.restrict_to_reachable((1.0, 1.1), path_clearance=0.25)
     assert grid.can_stand(3.2, 1.1, 0.3)
+
+
+def test_approach_pose_takes_the_most_open_side_when_the_front_is_blocked():
+    # Front faces the wall; of the two free sides, +y (away from the wall) is more open than +-x.
+    item = {'min': [1.0, 0.6], 'max': [2.0, 1.0], 'front_yaw': -math.pi / 2}
+    x, y, yaw = approach_pose(item, FakeGrid(), standoff=0.4, min_clearance=0.3)
+    assert math.isclose(y, 1.4) and math.isclose(yaw, -math.pi / 2)

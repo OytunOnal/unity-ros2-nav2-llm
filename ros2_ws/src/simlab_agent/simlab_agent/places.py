@@ -147,9 +147,11 @@ def approach_pose(item: dict, grid: OccupancyMap, standoff: float, min_clearance
     """
     Find where to stand to "be at" a piece of furniture.
 
-    Tries the side the furniture faces first, then the other three sides, each at `standoff`
-    meters from the footprint edge, sliding along that side if the middle is blocked. The robot
-    faces the furniture. Returns (x, y, yaw) or None.
+    Uses the side the furniture faces if the robot can stand there, `standoff` meters from the
+    footprint edge, sliding along that side if the middle is blocked. Otherwise it takes the most
+    open of the other three sides: a spot squeezed between furniture let the robot arrive but not
+    turn around to leave (the Waffle's corners swing 0.26 m from its axis). The robot faces the
+    furniture. Returns (x, y, yaw) or None.
     """
     (x0, y0), (x1, y1) = item['min'], item['max']
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
@@ -157,16 +159,22 @@ def approach_pose(item: dict, grid: OccupancyMap, standoff: float, min_clearance
     front = item['front_yaw']
     sides = sorted([0.0, math.pi / 2, math.pi, -math.pi / 2],
                    key=lambda a: abs(math.atan2(math.sin(a - front), math.cos(a - front))))
-    for side in sides:
+    best = None                                                       # (clearance, pose)
+    for i, side in enumerate(sides):
         nx, ny = round(math.cos(side)), round(math.sin(side))      # outward normal, axis aligned
         half_along = hy if nx else hx
         for offset in sorted(np.arange(-half_along, half_along + 1e-6, 0.1), key=abs):
             px = cx + nx * (hx + standoff) + (0 if nx else offset)
             py = cy + ny * (hy + standoff) + (offset if nx else 0)
             if grid.can_stand(px, py, min_clearance):
-                yaw = math.atan2(-ny, -nx)                            # face the furniture
-                return px, py, yaw
-    return None
+                pose = (px, py, math.atan2(-ny, -nx))                # face the furniture
+                if i == 0:
+                    return pose                                       # the front is free: use it
+                clearance = float(grid.clearance[grid.cell(px, py)])
+                if best is None or clearance > best[0]:
+                    best = (clearance, pose)
+                break                                                 # first spot on this side
+    return best[1] if best else None
 
 
 def room_pose(room: str, furniture: list, grid: OccupancyMap, min_clearance: float):
