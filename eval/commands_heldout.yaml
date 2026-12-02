@@ -1,0 +1,18 @@
+# Held-out commands, written before the fix for the two misses in commands.yaml (the room asked for by
+# what is in it, and a place described by its neighbor). The fix was made looking only at commands.yaml;
+# these were never run until it was done. If the fix only memorized the test set, they show it.
+commands:
+  # a room, asked for by something in it
+  - {id: h1, category: room, text: "take me to the room with the TV", expect: [living_room]}
+  - {id: h2, category: room, text: "go to the room with the coat rack", expect: [hallway]}
+  - {id: h3, category: room, text: "the room with the fridge, please", expect: [kitchen]}
+  - {id: h4, category: room, text: "salona git", expect: [living_room]}
+
+  # a place, described by what stands next to it
+  - {id: h5, category: relational, text: "go to the cabinet next to the bed", expect: [nightstand]}
+  - {id: h6, category: relational, text: "go to the seat next to the plant", expect: [armchair]}
+  - {id: h7, category: relational, text: "go to the table next to the sofa", expect: [coffee_table]}
+  - {id: h8, category: relational, text: "go to the small cabinet next to the wardrobe", expect: [nightstand]}
+
+  # a neighbor that is not a place itself: must not be pulled to the furniture beside it
+  - {id: h9, category: unknown, text: "go to the plant", expect: [unknown]}
